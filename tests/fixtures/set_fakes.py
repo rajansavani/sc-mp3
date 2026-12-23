@@ -232,6 +232,9 @@ def cover_side(path: Path) -> int | None:
 
 
 @pytest.fixture
-def album(tiny_m4a: Path) -> FakeSet:
-    """The recorded album with its eight tracks, each one second of AAC."""
-    return make_set(tiny_m4a)
+def album(tiny_mp3: Path) -> FakeSet:
+    """The recorded album with its eight tracks, each one second of MP3.
+
+    MP3 is copied as it is, so saving the set doesn't run ffmpeg eight times.
+    """
+    return make_set(tiny_mp3)

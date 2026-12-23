@@ -78,11 +78,13 @@ def bundled_names(built: Path, exe: Path) -> list[str]:
 
 def installed_owners() -> dict[str, str]:
     """The installed packages' files, by their path in site-packages, with the package's name."""
-    return {
-        str(file).casefold(): dist.name
-        for dist in importlib.metadata.distributions()
-        for file in dist.files or []
-    }
+    owners: dict[str, str] = {}
+    for dist in importlib.metadata.distributions():
+        # Reading the name parses the package's METADATA, so it's read once, not once per file.
+        name = dist.name
+        for file in dist.files or []:
+            owners[str(file).casefold()] = name
+    return owners
 
 
 def bundled_packages(names: Iterable[str], owners: dict[str, str], app_name: str) -> list[str]:

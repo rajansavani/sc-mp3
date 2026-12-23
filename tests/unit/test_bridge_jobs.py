@@ -26,9 +26,8 @@ from scmp3.app.jobs import JobManager
 from scmp3.app.main import WEB_DIR
 from scmp3.app.workers import TaskPool
 from scmp3.core import paths
-from scmp3.core.errors import ErrorKind
 from scmp3.core.history import History
-from scmp3.core.models import CropBox, HistoryEntry, JobState
+from scmp3.core.models import CropBox, HistoryEntry
 from scmp3.core.settings import SettingsStore
 
 
@@ -264,15 +263,19 @@ def test_creating_history_db_is_paid_before_the_first_history_call(
 ) -> None:
     # Creating the file took over 100 ms on a Windows CI runner, against about 1 ms to open it.
     open_once = History._open_once
+    created: list[Path] = []
 
-    def slow_when_creating(self: History) -> Any:
+    def noting_creation(self: History) -> Any:
         if not self.path.exists():
-            time.sleep(0.2)
+            created.append(self.path)
         return open_once(self)
 
-    monkeypatch.setattr(History, "_open_once", slow_when_creating)
+    monkeypatch.setattr(History, "_open_once", noting_creation)
     api._context.open_stores()
-    assert timed(lambda: api.history("drive", 10)) < CALL_BUDGET
+    assert len(created) == 1
+    assert api.history("drive", 10) == {"entries": []}
+    # The call only opened the file that open_stores created.
+    assert len(created) == 1
 
 
 def test_history_lists_the_latest_saves_or_the_ones_that_match(api: Api) -> None:
@@ -452,6 +455,8 @@ FULL_QUEUE = 2_000  # the paste cap
 # garbage collection or another busy process can stretch any one call, so the slowest isn't held
 # to the budget itself.
 SLOWEST_CALL = 0.25
+# Far shorter than the budget, so a stall long enough to matter still lands in a sample.
+SAMPLE_PAUSE = 0.001
 
 
 class SentScripts:
@@ -477,6 +482,8 @@ def calls_during(work: Callable[[], Any], call: Callable[[], Any]) -> list[float
     durations = []
     while worker.is_alive() or not durations:
         durations.append(timed(call))
+        # A pause between samples, so the loop doesn't slow the work it measures by holding the GIL.
+        time.sleep(SAMPLE_PAUSE)
     worker.join(30)
     return durations
 
@@ -566,45 +573,41 @@ def test_every_call_stays_quick_with_a_full_queue(tmp_path: Path) -> None:
 
 # Codes the UI has text for
 
+# The error kinds' words and the job states' status lines are checked in test_web_error_texts.py.
 
-def keys_in_block(text: str, name: str) -> set[str]:
-    """The keys one level inside a `name: {` or `const name = {` block, on one line or below."""
-    header = rf"^( *)(?:export )?(?:const )?{re.escape(name)}(?:: | = )\{{(.*)$"
-    start = re.search(header, text, re.MULTILINE)
-    assert start, f"no {name} block"
-    indent, rest = start.groups()
-    if "}" in rest:
-        return set(re.findall(r"(\w+):", rest))
-    end = text.index(f"\n{indent}}}", start.end())
-    block = text[start.end() : end]
-    return set(re.findall(rf"^{indent}  (\w+):", block, re.MULTILINE))
+
+def load_js_blocks() -> ModuleType:
+    """tests/fixtures/js_blocks.py, which pytest's importlib mode can't import by name."""
+    name = "scmp3_test_js_blocks"
+    if name not in sys.modules:
+        path = Path(__file__).parents[1] / "fixtures" / "js_blocks.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        sys.modules[name] = module
+    return sys.modules[name]
+
+
+keys = load_js_blocks().keys
 
 
 def web_file(*parts: str) -> str:
     return WEB_DIR.joinpath(*parts).read_text(encoding="utf-8")
 
 
-def test_every_error_kind_and_job_state_has_text_in_the_ui() -> None:
-    errors = web_file("strings", "errors.js")
-    assert keys_in_block(errors, "errors") >= {kind.value for kind in ErrorKind}
-    # job-view.js turns each state into its status line from strings/main.js.
-    assert keys_in_block(web_file("components", "job-view.js"), "STATUS") == {
-        state.value for state in JobState
-    }
-
-
 def test_every_rejection_code_has_text_in_the_ui() -> None:
-    texts = keys_in_block(web_file("strings", "main.js"), "rejectReasons")
+    texts = keys(web_file("strings", "main.js"), "rejectReasons")
     assert {*REASON_CODES.values(), ALREADY_IN_QUEUE, SAME_NAME_DROP} <= texts
 
 
 def test_every_field_refusal_has_text_in_the_ui() -> None:
-    texts = keys_in_block(web_file("strings", "main.js"), "fieldErrors")
+    texts = keys(web_file("strings", "main.js"), "fieldErrors")
     assert {NOT_A_YEAR, NOT_A_TRACK, TOTAL_BEFORE_TRACK} <= texts
 
 
 def test_every_cover_problem_has_text_in_the_ui() -> None:
-    assert set(COVER_PROBLEMS) <= keys_in_block(web_file("strings", "main.js"), "coverProblems")
+    assert set(COVER_PROBLEMS) <= keys(web_file("strings", "main.js"), "coverProblems")
 
 
 def test_every_error_a_call_answers_with_has_text_in_the_ui() -> None:
@@ -619,22 +622,34 @@ def test_every_error_a_call_answers_with_has_text_in_the_ui() -> None:
         files_module.INTERNAL,
         "not_implemented",
     }
-    assert codes <= keys_in_block(web_file("strings", "shell.js"), "errors")
+    assert codes <= keys(web_file("strings", "shell.js"), "errors")
+
+
+# How long a step waits for a call on another thread. The call returns at once unless the step
+# holds the lock, so only a broken step waits this long.
+STEP_HOLD = 10
 
 
 def test_the_lock_is_free_while_a_step_runs(harness: Any) -> None:
-    # Steps run outside the lock, so a call on another thread gets it at once.
+    # Steps run outside the lock, so a call on another thread gets it while the step waits.
     job_id = harness.add_and_resolve()
-    times: list[float] = []
+    read = threading.Event()
 
-    def read() -> None:
-        times.append(timed(harness.manager.views))
+    def read_views() -> None:
+        harness.manager.views()
+        read.set()
 
-    reader = threading.Thread(target=read)
-    harness.steps.during_fetch = reader.start
+    reader = threading.Thread(target=read_views)
+    read_during_the_step: list[bool] = []
+
+    def wait_for_the_read() -> None:
+        reader.start()
+        read_during_the_step.append(read.wait(STEP_HOLD))
+
+    harness.steps.during_fetch = wait_for_the_read
     harness.pools.run("download")
-    reader.join(5)
-    assert times and times[0] < CALL_BUDGET
+    reader.join(STEP_HOLD)
+    assert read_during_the_step == [True]
     assert harness.job(job_id)["staged_audio"]
 
 
@@ -643,7 +658,7 @@ def test_every_event_the_job_manager_sends_has_a_handler_in_the_ui() -> None:
     code = "\n".join(path.read_text(encoding="utf-8") for path in modules)
     sent = set(re.findall(r'"type": "(\w+)"', code))
     assert sent == {"job", "progress", "job_removed", "rejected"}
-    assert sent <= keys_in_block(web_file("store.js"), "EVENT_HANDLERS")
+    assert sent <= keys(web_file("store.js"), "EVENT_HANDLERS")
 
 
 def test_a_rejected_event_is_told_like_a_rejection_when_adding() -> None:

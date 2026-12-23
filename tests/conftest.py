@@ -1,5 +1,10 @@
-"""Shared fixtures: a temp SCMP3_HOME, a fake keyring, ffmpeg, and tiny audio files made with it."""
+"""Shared fixtures: a temp SCMP3_HOME, a fake keyring, ffmpeg, and tiny audio files made with it.
 
+Each test's SCMP3_HOME and tmp_path take a counter's next number, so making them stays quick.
+"""
+
+import itertools
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -19,6 +24,42 @@ def pytest_configure(config: pytest.Config) -> None:
     )
 
 
+class NumberedFolders:
+    """Makes new folders in one parent, each named with the next number of a counter.
+
+    pytest's own mktemp lists its whole parent to pick each number, which grows with the square of
+    the test count when every test makes a folder.
+    """
+
+    def __init__(self, parent: Path) -> None:
+        self.parent = parent
+        self._numbers = itertools.count()
+
+    def make(self, prefix: str) -> Path:
+        # Without the underscore, prefix a1 with number 5 and prefix a with 15 would both be a15.
+        folder = self.parent / f"{prefix}_{next(self._numbers)}"
+        folder.mkdir()
+        return folder
+
+
+@pytest.fixture(scope="session")
+def home_folders(tmp_path_factory: pytest.TempPathFactory) -> NumberedFolders:
+    """The session's folder for each test's SCMP3_HOME."""
+    return NumberedFolders(tmp_path_factory.mktemp("homes"))
+
+
+@pytest.fixture(scope="session")
+def tmp_folders(tmp_path_factory: pytest.TempPathFactory) -> NumberedFolders:
+    """The session's folder for each test's tmp_path."""
+    return NumberedFolders(tmp_path_factory.mktemp("tmp"))
+
+
+@pytest.fixture
+def tmp_path(request: pytest.FixtureRequest, tmp_folders: NumberedFolders) -> Path:
+    """An empty folder for each test, named after the test as pytest's own tmp_path is."""
+    return tmp_folders.make(re.sub(r"\W", "_", request.node.name)[:30])
+
+
 @pytest.fixture(autouse=True)
 def scmp3_home(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> Path | None:
     """An empty folder set as SCMP3_HOME for every test, so no test touches the real app folders.
@@ -29,8 +70,8 @@ def scmp3_home(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) 
         monkeypatch.delenv("SCMP3_HOME", raising=False)
         return None
     # A folder of its own, so a test's tmp_path stays empty for the test.
-    factory: pytest.TempPathFactory = request.getfixturevalue("tmp_path_factory")
-    home = factory.mktemp("scmp3_home")
+    homes: NumberedFolders = request.getfixturevalue("home_folders")
+    home = homes.make("scmp3_home")
     monkeypatch.setenv("SCMP3_HOME", str(home))
     return home
 

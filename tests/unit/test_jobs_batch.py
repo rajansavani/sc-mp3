@@ -41,8 +41,6 @@ fakes = load_job_fakes()
 TRACK, OTHER = fakes.TRACK, fakes.OTHER
 SHORT = "https://on.soundcloud.com/AbCdEfGh"
 Harness = Any
-# The longest a call may wait for the lock, as the bridge's calls may take.
-CALL_BUDGET = 0.05
 
 
 @pytest.fixture
@@ -192,6 +190,11 @@ def manager_on_a_real_bus(library: Path) -> tuple[JobManager, Any, EventBus]:
     return manager, pools, bus
 
 
+# How long building a dict waits for a call on another thread. The call returns at once unless
+# the build holds the lock, so only a broken build waits this long.
+BUILD_HOLD = 10
+
+
 def test_the_ui_dicts_are_built_outside_the_lock(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -199,27 +202,26 @@ def test_the_ui_dicts_are_built_outside_the_lock(
     manager.add_inputs("\n".join(links(20)))
     pools.run("resolve")
     real_view = job_views.job_view
+    read = threading.Event()
 
-    def slow_view(record: Any, settings: Any, place: Any = None) -> dict[str, Any]:
-        time.sleep(0.01)
+    def read_meanwhile() -> None:
+        manager.is_queued(TRACK)
+        read.set()
+
+    reader = threading.Thread(target=read_meanwhile)
+    read_during_the_build: list[bool] = []
+
+    def view_after_a_read(record: Any, settings: Any, place: Any = None) -> dict[str, Any]:
+        # The first dict waits for a call on another thread, which needs the lock.
+        if not read_during_the_build:
+            reader.start()
+            read_during_the_build.append(read.wait(BUILD_HOLD))
         return real_view(record, settings, place)
 
-    monkeypatch.setattr(job_views, "job_view", slow_view)
-    waits: list[float] = []
-
-    def call_meanwhile() -> None:
-        start = time.perf_counter()
-        manager.is_queued(TRACK)
-        waits.append(time.perf_counter() - start)
-
-    reader = threading.Thread(target=call_meanwhile)
-    building = threading.Thread(target=manager.views)
-    building.start()
-    time.sleep(0.02)
-    reader.start()
-    reader.join(5)
-    building.join(5)
-    assert waits and waits[0] < CALL_BUDGET
+    monkeypatch.setattr(job_views, "job_view", view_after_a_read)
+    manager.views()
+    reader.join(BUILD_HOLD)
+    assert read_during_the_build == [True]
 
 
 def test_a_job_dict_is_built_once_per_change(

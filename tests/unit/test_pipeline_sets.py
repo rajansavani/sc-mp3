@@ -10,7 +10,7 @@ from types import ModuleType
 import pytest
 from mutagen.id3 import ID3
 
-from scmp3.core import pipeline
+from scmp3.core import convert, pipeline
 from scmp3.core.errors import ErrorKind, ScmpError
 from scmp3.core.history import History
 from scmp3.core.inputs import classify
@@ -76,9 +76,9 @@ def test_prepare_set_lists_the_album_and_picks_album_mode(
 
 
 def test_a_plain_playlist_defaults_to_singles(
-    tiny_m4a: Path, settings: Settings, history: History
+    tiny_mp3: Path, settings: Settings, history: History
 ) -> None:
-    world = set_fakes.make_set(tiny_m4a, "playlist")
+    world = set_fakes.make_set(tiny_mp3, "playlist")
     assert prepare_set(world, settings, history, PLAYLIST_URL).default_mode == "singles"
 
 
@@ -124,15 +124,18 @@ def test_a_track_that_cant_be_resolved_keeps_its_error_and_the_rest_resolve(
 
 
 def test_an_album_saves_every_track_in_order_with_shared_album_tags(
-    album: FakeSet, settings: Settings, history: History
+    tiny_m4a: Path, settings: Settings, history: History
 ) -> None:
-    _, results = save_set(album, settings, history)
+    # AAC, where the other set tests serve MP3, so one test still converts a whole set with ffmpeg.
+    world = set_fakes.make_set(tiny_m4a)
+    _, results = save_set(world, settings, history)
     assert [result.outcome for result in results] == ["saved"] * 8
     assert [(result.track_no, result.track_total) for result in results] == [
         (number, 8) for number in range(1, 9)
     ]
     folder = settings.library_dir / "Levi Ryan"
     assert saved_paths(results) == [folder / f"Levi Ryan - {title}.mp3" for title in ALBUM_TITLES]
+    assert {convert.probe(path).codec for path in saved_paths(results)} == {"mp3"}
     assert [album_tags(path) for path in saved_paths(results)] == [
         ("out of spite", "Levi Ryan", f"{number}/8") for number in range(1, 9)
     ]
@@ -309,9 +312,9 @@ def test_singles_mode_saves_each_track_on_its_own(
 
 
 def test_a_plain_playlist_saves_as_singles_by_default(
-    tiny_m4a: Path, settings: Settings, history: History
+    tiny_mp3: Path, settings: Settings, history: History
 ) -> None:
-    world = set_fakes.make_set(tiny_m4a, "playlist")
+    world = set_fakes.make_set(tiny_mp3, "playlist")
     prepared_set = prepare_set(world, settings, history, PLAYLIST_URL)
     results = pipeline.finalize_set(
         prepared_set, pipeline.prepare_set_tracks(prepared_set), settings
