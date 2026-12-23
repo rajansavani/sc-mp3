@@ -4,7 +4,8 @@ design's wording."""
 from collections.abc import Sequence
 
 from scmp3.core.suggest.draft import ARTIST_KINDS, SEPARATORS
-from scmp3.core.suggest.names import any_same_artist, comma_parts
+from scmp3.core.suggest.name_splits import comma_parts
+from scmp3.core.suggest.names import any_same_artist
 
 # Each kind's label. {span} is the exact text the change acts on.
 LABELS: dict[str, str] = {

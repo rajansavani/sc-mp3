@@ -10,23 +10,10 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from scmp3.core.models import ChangeKind, Settings, SourceInfo
+from scmp3.core.suggest.brackets import BRACKET_PAIRS, BRACKETS, NOT_EMOTICON, scan_brackets
 from scmp3.core.suggest.words import Wordlists
 
-# Bracket pairs the rules look inside, with the full-width ones Japanese and Chinese titles use.
-BRACKET_PAIRS = {
-    "(": ")",
-    "[": "]",
-    "{": "}",
-    "\u3010": "\u3011",
-    "\uff08": "\uff09",
-    "\uff3b": "\uff3d",
-}
-OPENERS = "".join(BRACKET_PAIRS)
-CLOSERS = "".join(BRACKET_PAIRS.values())
-_BRACKETS = OPENERS + CLOSERS
-_ANY_BRACKET = re.escape(_BRACKETS)
-# A bracket right after ":" or ";" is part of an emoticon like ":(" or ";-)", not a bracket.
-NOT_EMOTICON = r"(?<![:;])(?<![:;]-)"
+_ANY_BRACKET = re.escape(BRACKETS)
 # A dash with a space on each side, as in "Artist - Title".
 _SPACED_DASH = re.compile(r"(?<=\s)-(?=\s)")
 # Innermost groups only, so "(a [b])" finds "[b]".
@@ -194,25 +181,14 @@ class Draft:
     def nested_groups(self) -> list[Group]:
         """The unclaimed bracketed parts with balanced brackets inside, like "(feat. A (UK))"."""
         masked = self.masked()
-        found: list[Group] = []
-        open_at: list[int] = []
-        with_inner: set[int] = set()
-        # Groups a stray closer breaks, as in "[feat. A (UK]", are never reported.
-        broken: set[int] = set()
-        for index, char in enumerate(masked):
-            if char not in _BRACKETS or is_emoticon(masked, index):
-                continue
-            if char in OPENERS:
-                if open_at:
-                    with_inner.add(open_at[-1])
-                open_at.append(index)
-            elif open_at and BRACKET_PAIRS[masked[open_at[-1]]] == char:
-                start = open_at.pop()
-                if start in with_inner and start not in broken:
-                    found.append(Group(start, index + 1, masked[start + 1 : index]))
-            else:
-                broken.update(open_at)
-        return found
+        scan = scan_brackets(masked)
+        return [
+            Group(start, end + 1, masked[start + 1 : end])
+            for start, end in scan.pairs
+            if _has_pair_inside(scan.pairs, start, end)
+            # A stray closer breaks the group around it, as in "[feat. A (UK) )]".
+            and not any(start < closer < end for closer in scan.unmatched)
+        ]
 
     def inline_matches(self, regex: re.Pattern[str]) -> Iterator[tuple[int, int, str]]:
         """Each keyword-and-names match outside claims, as (start, end, names), cut at a claim."""
@@ -232,14 +208,9 @@ def has_words(text: str) -> bool:
     return any(char.isalnum() for char in text)
 
 
-def is_emoticon(text: str, index: int) -> bool:
-    """Whether the bracket at `index` ends an emoticon like ":(" or ";-)"."""
-    return text[:index].endswith((":", ";", ":-", ";-"))
-
-
 def spaced_dashes(text: str) -> list[int]:
     """Where the spaced dashes outside brackets are. A face like "(˵ •̀ ᴗ - ˵ )" never splits."""
-    pairs = bracket_pairs(text)
+    pairs = scan_brackets(text).pairs
     return [
         match.start()
         for match in _SPACED_DASH.finditer(text)
@@ -247,15 +218,15 @@ def spaced_dashes(text: str) -> list[int]:
     ]
 
 
-def bracket_pairs(text: str) -> list[tuple[int, int]]:
-    """Where each matched pair of brackets opens and closes. Emoticons and strays don't count."""
-    pairs: list[tuple[int, int]] = []
-    open_at: list[int] = []
-    for index, char in enumerate(text):
-        if char not in _BRACKETS or is_emoticon(text, index):
-            continue
-        if char in OPENERS:
-            open_at.append(index)
-        elif open_at and BRACKET_PAIRS[text[open_at[-1]]] == char:
-            pairs.append((open_at.pop(), index))
-    return pairs
+def trim_separators(text: str, start: int, end: int) -> tuple[int, int]:
+    """`start` and `end` moved inward past the spaces and separators at the edges of that part."""
+    while start < end and text[start] in SEPARATORS:
+        start += 1
+    while end > start and text[end - 1] in SEPARATORS:
+        end -= 1
+    return start, end
+
+
+def _has_pair_inside(pairs: tuple[tuple[int, int], ...], start: int, end: int) -> bool:
+    """Whether one of `pairs` sits between the brackets at `start` and `end`."""
+    return any(start < inner_start and inner_end < end for inner_start, inner_end in pairs)

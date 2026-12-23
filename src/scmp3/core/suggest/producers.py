@@ -8,7 +8,8 @@ from collections.abc import Mapping, Sequence
 from scmp3.core.models import Change
 from scmp3.core.suggest.draft import Draft, names_pattern
 from scmp3.core.suggest.labels import change_label, new_change_id
-from scmp3.core.suggest.names import any_same_artist, split_names
+from scmp3.core.suggest.name_splits import split_names
+from scmp3.core.suggest.names import any_same_artist
 from scmp3.core.suggest.words import Wordlists, pattern
 
 KIND = "credit_producer"

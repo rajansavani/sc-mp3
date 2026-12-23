@@ -4,7 +4,8 @@ and move to the title when they only decorate the part."""
 from dataclasses import dataclass
 
 from scmp3.core.suggest.draft import Claim, Context, Draft
-from scmp3.core.suggest.names import inside_decorations, joined_names, same_spelling
+from scmp3.core.suggest.name_splits import credit_parts
+from scmp3.core.suggest.names import inside_decorations, same_spelling
 
 
 @dataclass(frozen=True)
@@ -34,7 +35,7 @@ def artist_bounds(
         new_end = after[-1].end if after else end
         return PartBounds(new_start, new_end, (*before, *after))
     # Each edge is checked on the name at that edge, so "Lou V & Kaia ✧" keeps Kaia's star.
-    names = joined_names(masked[start:end].strip()) or [""]
+    names = credit_parts(masked[start:end].strip(), context.words, context.publisher) or [""]
     wrapped: list[Claim] = []
     if before and spelled_with_symbols(draft.text[before[0].start : start] + names[0], context):
         start, wrapped = before[0].start, [*before]

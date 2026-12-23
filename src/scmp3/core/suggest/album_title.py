@@ -9,18 +9,12 @@ from collections.abc import Iterable, Sequence
 from dataclasses import replace
 
 from scmp3.core.models import Settings, SourceInfo
-from scmp3.core.suggest import artist_end, artists, rules
-from scmp3.core.suggest.draft import SEPARATORS, VERSION, Claim, Context, Draft, has_words
-from scmp3.core.suggest.names import (
-    any_same_artist,
-    bare_name,
-    comma_parts,
-    joined_names,
-    name_key,
-    split_names,
-)
+from scmp3.core.suggest import artist_end, artists, features, rules
+from scmp3.core.suggest.draft import VERSION, Claim, Context, Draft, has_words, trim_separators
+from scmp3.core.suggest.name_splits import comma_parts, credit_parts, split_names
+from scmp3.core.suggest.names import any_same_artist, bare_name, name_key
 from scmp3.core.suggest.title_text import title_and_version
-from scmp3.core.suggest.words import load_wordlists, pattern, phrase_pattern
+from scmp3.core.suggest.words import Wordlists, pattern, phrase_pattern
 
 # "Kaia's Song" is about Kaia, and doesn't credit her.
 _NOT_POSSESSIVE = r"(?!['\u2019]\w)"
@@ -32,12 +26,13 @@ _THOUSANDS_COMMA = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
 _SINGLE_SUFFIX = re.compile(r"(?<=\S)(?:\s+-\s+single|\s*\(single\)|\s*\[single\])$", re.IGNORECASE)
 
 
-def song_title(title: str, credited: Sequence[str], uploader: str, settings: Settings) -> str:
+def song_title(
+    title: str, credited: Sequence[str], uploader: str, settings: Settings, words: Wordlists
+) -> str:
     """`title` without artists or features, or as it is when nothing else would be left.
 
     `credited` has the artists the track credits, main and featured.
     """
-    words = load_wordlists()
     source = SourceInfo(kind="soundcloud", id="", url="", title=title, uploader=uploader)
     context = Context(source, settings, words, publisher=tuple(credited), uploader=uploader)
     draft = Draft(rules.normalize(title))
@@ -78,15 +73,15 @@ def _claim_artist_brackets(draft: Draft, context: Context) -> None:
 _STEPS = (
     rules.claim_bracket_versions,
     rules.claim_bracket_promo,
-    artists.claim_bracket_features,
+    features.claim_bracket_features,
     rules.claim_bracket_producers,
-    artists.claim_nested_features,
+    features.claim_nested_features,
     _claim_artist_brackets,
     artists.claim_pipe_artist,
     rules.claim_inline_producers,
     artist_end.claim_artist_at_end,
     artists.claim_title_artist,
-    artists.claim_inline_features,
+    features.claim_inline_features,
 )
 
 
@@ -95,17 +90,18 @@ def _is_credit(draft: Draft, claim: Claim, context: Context) -> bool:
     if claim.kind != "artist_from_title":
         return claim.enabled and claim.kind in ("extract_feature", "strip_redundant_artist")
     # The whole part, since "(hazy)" in "kaia lou mara (hazy) - Paper Moon" has its own claim.
-    part = draft.text[claim.start : claim.part_end or claim.end].strip(SEPARATORS)
-    names = [*context.publisher, context.uploader]
-    return _mentions_any(part, names) or _shares_a_long_word(part, context.uploader)
+    start, end = trim_separators(draft.text, claim.start, claim.part_end or claim.end)
+    part = draft.text[start:end]
+    return _mentions_an_artist(part, context) or _shares_a_long_word(part, context.uploader)
 
 
 def _lists_artists(text: str, context: Context) -> bool:
     """Whether `text` credits an artist of the track: as one of the names it joins, or with
     nothing but their names in it, as in "kaia lou". "Kaia Sessions" is a subtitle."""
     credited = context.publisher
-    if any_same_artist([text, *joined_names(text)], credited):
+    if any_same_artist([text, *credit_parts(text, context.words, credited)], credited):
         return True
+    # Without a "b2b" left at the start, as in "b2b Kaia".
     rest = pattern(context.words.together).sub(" ", text)
     # Longest first, so "Lou V" goes before "Lou" can leave its "V" behind.
     for name in sorted(_bare_names(credited), key=len, reverse=True):
@@ -113,10 +109,11 @@ def _lists_artists(text: str, context: Context) -> bool:
     return has_words(text) and not has_words(rest)
 
 
-def _mentions_any(text: str, names: Iterable[str]) -> bool:
-    """Whether `text` has one of `names` in it as whole words, as "kaia lou mara" has Kaia."""
-    names = list(names)
-    if any_same_artist([text, *joined_names(text)], names):
+def _mentions_an_artist(text: str, context: Context) -> bool:
+    """Whether `text` has an artist of the track or the uploader in it as whole words, as "kaia lou
+    mara" has Kaia."""
+    names = [*context.publisher, context.uploader]
+    if any_same_artist([text, *credit_parts(text, context.words, names)], names):
         return True
     return any(
         pattern(phrase_pattern(name) + _NOT_POSSESSIVE).search(text) for name in _bare_names(names)

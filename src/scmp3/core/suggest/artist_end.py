@@ -1,7 +1,7 @@
 """Step 4 in "Title - Artist" order: the part after the title's last dash names the uploader or a
 listed artist, as in "Numb - Linkin Park" from Linkin Park or "dư âm - Obito" listing Obito."""
 
-from scmp3.core.suggest.draft import SEPARATORS, Context, Draft, has_words, spaced_dashes
+from scmp3.core.suggest.draft import Context, Draft, has_words, spaced_dashes, trim_separators
 from scmp3.core.suggest.names import same_artist, strip_invisible
 
 
@@ -16,7 +16,7 @@ def claim_artist_at_end(draft: Draft, context: Context) -> None:
     dashes = spaced_dashes(masked)
     if not dashes or not has_words(masked[: dashes[-1]]):
         return
-    start, end = _trimmed(masked, dashes[-1] + 1, len(masked))
+    start, end = trim_separators(masked, dashes[-1] + 1, len(masked))
     name = strip_invisible(masked[start:end])
     if not name or _names_an_artist(masked[: dashes[0]], context):
         return
@@ -29,17 +29,8 @@ def claim_artist_at_end(draft: Draft, context: Context) -> None:
 
 def _names_an_artist(text: str, context: Context) -> bool:
     """Whether `text`, as a whole, is the uploader or a listed artist."""
-    start, end = _trimmed(text, 0, len(text))
+    start, end = trim_separators(text, 0, len(text))
     part = strip_invisible(text[start:end])
     return bool(part) and any(
         same_artist(part, name) for name in [context.uploader, *context.publisher]
     )
-
-
-def _trimmed(text: str, start: int, end: int) -> tuple[int, int]:
-    """`start` and `end` moved inward past spaces and separators."""
-    while start < end and text[start] in SEPARATORS:
-        start += 1
-    while end > start and text[end - 1] in SEPARATORS:
-        end -= 1
-    return start, end

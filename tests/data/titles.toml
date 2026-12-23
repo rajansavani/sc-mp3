@@ -3110,13 +3110,13 @@ title = "Tyler, The Creator & Kaia - Song"
 uploader = "Columbia Records"
 artists = ["Tyler, The Creator"]
 base_title = "Song"
-main = ["Tyler, The Creator", "Tyler, The Creator & Kaia"]
+main = ["Tyler, The Creator", "Kaia"]
 featured = []
 version = ""
 on = ["artist_from_title:Tyler, The Creator & Kaia"]
-artist_field = ["Song", "Tyler, The Creator, Tyler, The Creator & Kaia"]
-feat_in_title = ["Song", "Tyler, The Creator, Tyler, The Creator & Kaia"]
-all_in_title = ["Song (Tyler, The Creator, Tyler, The Creator & Kaia)", "Tyler, The Creator, Tyler, The Creator & Kaia"]
+artist_field = ["Song", "Tyler, The Creator, Kaia"]
+feat_in_title = ["Song", "Tyler, The Creator, Kaia"]
+all_in_title = ["Song (Tyler, The Creator, Kaia)", "Tyler, The Creator, Kaia"]
 
 [[case]]
 checks = "a title duo with one name in a publisher list adds the other name beside it, never the listed one twice"
@@ -5484,3 +5484,341 @@ off = ["extract_feature:ft no one lol"]
 artist_field = ["Song ft no one lol", "Kaia"]
 feat_in_title = ["Song ft no one lol", "Kaia"]
 all_in_title = ["Song ft no one lol (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a vs. credit whose names a publisher list gives is credited as those names, as with &"
+title = "Kaia vs. Lou V - Song"
+uploader = "Kaia"
+artists = ["Kaia, Lou V"]
+base_title = "Song"
+main = ["Kaia", "Lou V"]
+featured = []
+version = ""
+on = ["artist_from_title:Kaia vs. Lou V"]
+artist_field = ["Song", "Kaia, Lou V"]
+feat_in_title = ["Song", "Kaia, Lou V"]
+all_in_title = ["Song (Kaia, Lou V)", "Kaia, Lou V"]
+
+[[case.toggle]]
+off = ["artist_from_title:Kaia vs. Lou V"]
+artist_field = ["Kaia vs. Lou V - Song", "Kaia, Lou V"]
+feat_in_title = ["Kaia vs. Lou V - Song (feat. Lou V)", "Kaia"]
+all_in_title = ["Kaia vs. Lou V - Song (Kaia, Lou V)", "Kaia"]
+
+[[case]]
+checks = "a vs. credit naming several listed names keeps them all main and the listed uploader featured"
+title = "Kaia vs. Lou V - Song"
+uploader = "Mara"
+artists = ["Kaia, Lou V, Mara"]
+base_title = "Song"
+main = ["Kaia", "Lou V"]
+featured = ["Mara"]
+version = ""
+on = ["artist_from_title:Kaia vs. Lou V"]
+artist_field = ["Song", "Kaia, Lou V, Mara"]
+feat_in_title = ["Song (feat. Mara)", "Kaia, Lou V"]
+all_in_title = ["Song (Kaia, Lou V, Mara)", "Kaia, Lou V"]
+
+[[case]]
+checks = "a b2b credit whose names a publisher list gives credits each name once"
+title = "Kaia b2b Lou V - Boiler Room London"
+uploader = "Boiler Room"
+artists = ["Kaia, Lou V"]
+base_title = "Boiler Room London"
+main = ["Kaia", "Lou V"]
+featured = []
+version = ""
+on = ["artist_from_title:Kaia b2b Lou V"]
+artist_field = ["Boiler Room London", "Kaia, Lou V"]
+feat_in_title = ["Boiler Room London", "Kaia, Lou V"]
+all_in_title = ["Boiler Room London (Kaia, Lou V)", "Kaia, Lou V"]
+
+[[case.toggle]]
+off = ["artist_from_title:Kaia b2b Lou V"]
+artist_field = ["Kaia b2b Lou V - Boiler Room London", "Kaia, Lou V"]
+feat_in_title = ["Kaia b2b Lou V - Boiler Room London (feat. Lou V)", "Kaia"]
+all_in_title = ["Kaia b2b Lou V - Boiler Room London (Kaia, Lou V)", "Kaia"]
+
+[[case]]
+checks = "an ampersand credit whose names a publisher list gives is credited as those names"
+title = "Kaia & Lou V - Song"
+uploader = "Kaia"
+artists = ["Kaia, Lou V"]
+base_title = "Song"
+main = ["Kaia", "Lou V"]
+featured = []
+version = ""
+on = ["artist_from_title:Kaia & Lou V"]
+artist_field = ["Song", "Kaia, Lou V"]
+feat_in_title = ["Song", "Kaia, Lou V"]
+all_in_title = ["Song (Kaia, Lou V)", "Kaia, Lou V"]
+
+[[case]]
+checks = "a featured vs. credit whose names a publisher list gives features those names"
+title = "Song (feat. Kaia vs. Lou V)"
+uploader = "Mara"
+artists = ["Mara, Kaia, Lou V"]
+base_title = "Song"
+main = ["Mara"]
+featured = ["Kaia", "Lou V"]
+version = ""
+on = ["extract_feature:(feat. Kaia vs. Lou V)"]
+artist_field = ["Song", "Mara, Kaia, Lou V"]
+feat_in_title = ["Song (feat. Kaia, Lou V)", "Mara"]
+all_in_title = ["Song (Mara, Kaia, Lou V)", "Mara"]
+
+[[case.toggle]]
+off = ["extract_feature:(feat. Kaia vs. Lou V)"]
+artist_field = ["Song (feat. Kaia vs. Lou V)", "Mara"]
+feat_in_title = ["Song (feat. Kaia vs. Lou V)", "Mara"]
+all_in_title = ["Song (feat. Kaia vs. Lou V) (Mara)", "Mara"]
+
+[[case]]
+checks = "a vs. credit with one name in a publisher list is split around it, as with &"
+title = "Kaia vs. Lou V - Song"
+uploader = "Some Label Records"
+artists = ["Kaia, Mara"]
+base_title = "Song"
+main = ["Kaia", "Lou V"]
+featured = ["Mara"]
+version = ""
+on = ["artist_from_title:Kaia vs. Lou V"]
+artist_field = ["Song", "Kaia, Lou V, Mara"]
+feat_in_title = ["Song (feat. Mara)", "Kaia, Lou V"]
+all_in_title = ["Song (Kaia, Lou V, Mara)", "Kaia, Lou V"]
+
+[[case]]
+checks = "a featured vs. credit with one listed name is split around it, so nobody is featured twice"
+title = "Song (feat. Kaia vs. Lou V)"
+uploader = "Mara"
+artists = ["Mara, Kaia"]
+base_title = "Song"
+main = ["Mara"]
+featured = ["Kaia", "Lou V"]
+version = ""
+on = ["extract_feature:(feat. Kaia vs. Lou V)"]
+artist_field = ["Song", "Mara, Kaia, Lou V"]
+feat_in_title = ["Song (feat. Kaia, Lou V)", "Mara"]
+all_in_title = ["Song (Mara, Kaia, Lou V)", "Mara"]
+
+[[case]]
+checks = "a vs. credit whose names YouTube Music lists one by one is credited as those names"
+kind = "youtube"
+title = "Kaia vs. Lou V - Song"
+uploader = "Some Channel"
+artists = ["Kaia", "Lou V"]
+base_title = "Song"
+main = ["Kaia", "Lou V"]
+featured = []
+version = ""
+on = ["artist_from_title:Kaia vs. Lou V"]
+artist_field = ["Song", "Kaia, Lou V"]
+feat_in_title = ["Song", "Kaia, Lou V"]
+all_in_title = ["Song (Kaia, Lou V)", "Kaia, Lou V"]
+
+[[case]]
+checks = "feat. in title doesn't repeat a name the title already credits after featuring"
+title = "Song featuring Kaia edit"
+uploader = "Mara"
+artists = ["Mara, Kaia"]
+base_title = "Song featuring Kaia edit"
+main = ["Mara"]
+featured = ["Kaia"]
+version = ""
+on = []
+off = ["extract_feature:featuring Kaia edit"]
+artist_field = ["Song featuring Kaia edit", "Mara, Kaia"]
+feat_in_title = ["Song featuring Kaia edit", "Mara"]
+all_in_title = ["Song featuring Kaia edit (Mara, Kaia)", "Mara"]
+
+[[case]]
+checks = "a listed name's own symbol at the end of a vs. credit stays with the name"
+title = "Lou V vs. Kaia ✧ - Song"
+uploader = "Some Channel"
+artists = ["Lou V, Kaia ✧"]
+base_title = "Song"
+main = ["Lou V", "Kaia ✧"]
+featured = []
+version = ""
+on = ["artist_from_title:Lou V vs. Kaia ✧"]
+artist_field = ["Song", "Lou V, Kaia ✧"]
+feat_in_title = ["Song", "Lou V, Kaia ✧"]
+all_in_title = ["Song (Lou V, Kaia ✧)", "Lou V, Kaia ✧"]
+
+[[case]]
+checks = "a vs. credit whose first name is a listed duo keeps the duo as the lead"
+title = "Dimitri Vegas & Like Mike vs. David Guetta - Complicated (feat. Kiiara)"
+uploader = "Dimitri Vegas & Like Mike"
+artists = ["Dimitri Vegas & Like Mike, David Guetta, Kiiara"]
+base_title = "Complicated"
+main = ["Dimitri Vegas & Like Mike", "David Guetta"]
+featured = ["Kiiara"]
+version = ""
+on = ["artist_from_title:Dimitri Vegas & Like Mike vs. David Guetta", "extract_feature:(feat. Kiiara)"]
+artist_field = ["Complicated", "Dimitri Vegas & Like Mike, David Guetta, Kiiara"]
+feat_in_title = ["Complicated (feat. Kiiara)", "Dimitri Vegas & Like Mike, David Guetta"]
+all_in_title = ["Complicated (Dimitri Vegas & Like Mike, David Guetta, Kiiara)", "Dimitri Vegas & Like Mike, David Guetta"]
+
+[[case]]
+checks = "a vs. credit of a listed duo and another listed name from a label credits both as main"
+title = "Chase & Status vs. Sub Focus - Song"
+uploader = "MTA Records"
+artists = ["Chase & Status, Sub Focus"]
+base_title = "Song"
+main = ["Chase & Status", "Sub Focus"]
+featured = []
+version = ""
+on = ["artist_from_title:Chase & Status vs. Sub Focus"]
+artist_field = ["Song", "Chase & Status, Sub Focus"]
+feat_in_title = ["Song", "Chase & Status, Sub Focus"]
+all_in_title = ["Song (Chase & Status, Sub Focus)", "Chase & Status, Sub Focus"]
+
+[[case]]
+checks = "an ampersand credit of a listed duo and another listed name credits both as main"
+title = "Chase & Status & Sub Focus - Song"
+uploader = "MTA Records"
+artists = ["Chase & Status, Sub Focus"]
+base_title = "Song"
+main = ["Chase & Status", "Sub Focus"]
+featured = []
+version = ""
+on = ["artist_from_title:Chase & Status & Sub Focus"]
+artist_field = ["Song", "Chase & Status, Sub Focus"]
+feat_in_title = ["Song", "Chase & Status, Sub Focus"]
+all_in_title = ["Song (Chase & Status, Sub Focus)", "Chase & Status, Sub Focus"]
+
+[[case]]
+checks = "a vs. credit with a listed duo and an unlisted name adds the other name beside the duo"
+title = "Chase & Status vs. Kaia - Song"
+uploader = "Some Label Records"
+artists = ["Chase & Status, Mara"]
+base_title = "Song"
+main = ["Chase & Status", "Kaia"]
+featured = ["Mara"]
+version = ""
+on = ["artist_from_title:Chase & Status vs. Kaia"]
+artist_field = ["Song", "Chase & Status, Kaia, Mara"]
+feat_in_title = ["Song (feat. Mara)", "Chase & Status, Kaia"]
+all_in_title = ["Song (Chase & Status, Kaia, Mara)", "Chase & Status, Kaia"]
+
+[[case]]
+checks = "a featured vs. credit with a listed duo features the duo and the other name once each"
+title = "Song (feat. Chase & Status vs. Kaia)"
+uploader = "Mara"
+artists = ["Mara, Chase & Status"]
+base_title = "Song"
+main = ["Mara"]
+featured = ["Chase & Status", "Kaia"]
+version = ""
+on = ["extract_feature:(feat. Chase & Status vs. Kaia)"]
+artist_field = ["Song", "Mara, Chase & Status, Kaia"]
+feat_in_title = ["Song (feat. Chase & Status, Kaia)", "Mara"]
+all_in_title = ["Song (Mara, Chase & Status, Kaia)", "Mara"]
+
+[[case.toggle]]
+off = ["extract_feature:(feat. Chase & Status vs. Kaia)"]
+artist_field = ["Song (feat. Chase & Status vs. Kaia)", "Mara"]
+feat_in_title = ["Song (feat. Chase & Status vs. Kaia)", "Mara"]
+all_in_title = ["Song (feat. Chase & Status vs. Kaia) (Mara)", "Mara"]
+
+[[case]]
+checks = "a featured vs. credit that a comma-joined YouTube artist names in full adds nobody"
+kind = "youtube"
+title = "Song (feat. Rival vs. Harley Bird)"
+uploader = "Cadmium"
+artists = ["Rival, Cadmium, Harley Bird"]
+base_title = "Song"
+main = ["Rival, Cadmium, Harley Bird"]
+featured = []
+version = ""
+on = ["extract_feature:(feat. Rival vs. Harley Bird)"]
+artist_field = ["Song", "Rival, Cadmium, Harley Bird"]
+feat_in_title = ["Song", "Rival, Cadmium, Harley Bird"]
+all_in_title = ["Song (Rival, Cadmium, Harley Bird)", "Rival, Cadmium, Harley Bird"]
+
+[[case]]
+checks = "a listed duo's own symbol at the end of a vs. credit stays with the duo"
+title = "Kaia vs. Chase & Status ★ - Song"
+uploader = "Some Channel"
+artists = ["Kaia, Chase & Status ★"]
+base_title = "Song"
+main = ["Kaia", "Chase & Status ★"]
+featured = []
+version = ""
+on = ["artist_from_title:Kaia vs. Chase & Status ★"]
+artist_field = ["Song", "Kaia, Chase & Status ★"]
+feat_in_title = ["Song", "Kaia, Chase & Status ★"]
+all_in_title = ["Song (Kaia, Chase & Status ★)", "Kaia, Chase & Status ★"]
+
+[[case]]
+checks = "a vs. credit that names a listed duo is the artist part, so a dash ending is the title"
+title = "Chase & Status vs. Kaia - VIP"
+uploader = "Some Label Records"
+artists = ["Chase & Status, Mara"]
+base_title = "VIP"
+main = ["Chase & Status", "Kaia"]
+featured = ["Mara"]
+version = ""
+on = ["artist_from_title:Chase & Status vs. Kaia"]
+off = ["fix_caps:VIP"]
+artist_field = ["VIP", "Chase & Status, Kaia, Mara"]
+feat_in_title = ["VIP (feat. Mara)", "Chase & Status, Kaia"]
+all_in_title = ["VIP (Chase & Status, Kaia, Mara)", "Chase & Status, Kaia"]
+
+[[case]]
+checks = "a listed name with vs. in it stays one name inside a longer credit"
+title = "Kaia vs. Lou V & Juno - Song"
+uploader = "Some Label Records"
+artists = ["Kaia vs. Lou V, Mara"]
+base_title = "Song"
+main = ["Kaia vs. Lou V", "Juno"]
+featured = ["Mara"]
+version = ""
+on = ["artist_from_title:Kaia vs. Lou V & Juno"]
+artist_field = ["Song", "Kaia vs. Lou V, Juno, Mara"]
+feat_in_title = ["Song (feat. Mara)", "Kaia vs. Lou V, Juno"]
+all_in_title = ["Song (Kaia vs. Lou V, Juno, Mara)", "Kaia vs. Lou V, Juno"]
+
+[[case]]
+checks = "a lone listed name with vs. in it is credited alone when a longer credit names it, as with &"
+title = "Kaia vs. Lou V & Sub Focus - Song"
+uploader = "Some Label Records"
+artists = ["Kaia vs. Lou V"]
+base_title = "Song"
+main = ["Kaia vs. Lou V"]
+featured = []
+version = ""
+on = ["artist_from_title:Kaia vs. Lou V & Sub Focus"]
+artist_field = ["Song", "Kaia vs. Lou V"]
+feat_in_title = ["Song", "Kaia vs. Lou V"]
+all_in_title = ["Song (Kaia vs. Lou V)", "Kaia vs. Lou V"]
+
+[[case]]
+checks = "a lone listed duo in a vs. credit before a dash version is credited once, beside the other name"
+title = "Chase & Status vs. Kaia - VIP"
+uploader = "Some Label Records"
+artists = ["Chase & Status"]
+base_title = "VIP"
+main = ["Chase & Status", "Kaia"]
+featured = []
+version = ""
+on = ["artist_from_title:Chase & Status vs. Kaia"]
+off = ["fix_caps:VIP"]
+artist_field = ["VIP", "Chase & Status, Kaia"]
+feat_in_title = ["VIP", "Chase & Status, Kaia"]
+all_in_title = ["VIP (Chase & Status, Kaia)", "Chase & Status, Kaia"]
+
+[[case]]
+checks = "a listed YouTube duo in a vs. credit before a pipe is credited once, beside the other name"
+kind = "youtube"
+title = "Chase & Status vs. Kaia | Song"
+uploader = "Mara"
+artists = ["Chase & Status", "Mara"]
+base_title = "Song"
+main = ["Chase & Status", "Mara", "Kaia"]
+featured = []
+version = ""
+on = ["artist_from_title:Chase & Status vs. Kaia"]
+artist_field = ["Song", "Chase & Status, Mara, Kaia"]
+feat_in_title = ["Song", "Chase & Status, Mara, Kaia"]
+all_in_title = ["Song (Chase & Status, Mara, Kaia)", "Chase & Status, Mara, Kaia"]

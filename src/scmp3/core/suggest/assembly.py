@@ -8,7 +8,8 @@ import re
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
 
-from scmp3.core.suggest.draft import ARTIST_KINDS, CUT, VERSION, Claim, Draft, bracket_pairs
+from scmp3.core.suggest.brackets import scan_brackets
+from scmp3.core.suggest.draft import ARTIST_KINDS, CUT, VERSION, Claim, Draft
 
 
 def assemble(
@@ -102,7 +103,7 @@ def _orphaned_closers(text: str, claims: list[Claim], cut: Callable[[Claim], boo
     def is_cut(index: int) -> bool:
         return any(claim.start <= index < claim.end for claim in cut_claims)
 
-    return {end for start, end in bracket_pairs(text) if is_cut(start) and not is_cut(end)}
+    return {end for start, end in scan_brackets(text).pairs if is_cut(start) and not is_cut(end)}
 
 
 def _add_gap(

@@ -10,7 +10,8 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from scmp3.core.models import TagSuggestion
-from scmp3.core.suggest.names import name_key, split_artist_list, strip_invisible
+from scmp3.core.suggest.name_splits import split_artist_list
+from scmp3.core.suggest.names import name_key, strip_invisible
 from scmp3.core.suggest.words import load_wordlists
 
 # What save answers when a list has featured artists but no main one. web/strings has the text.

@@ -3,7 +3,7 @@
 import pytest
 
 from scmp3.core.suggest.assembly import assemble
-from scmp3.core.suggest.draft import CUT, Draft, is_emoticon, spaced_dashes
+from scmp3.core.suggest.draft import CUT, Draft, spaced_dashes, trim_separators
 
 
 def spans(draft: Draft, groups: str) -> list[str]:
@@ -30,7 +30,13 @@ def test_nested_groups_finds_each_balanced_group_with_brackets_inside() -> None:
 
 @pytest.mark.parametrize(
     "title",
-    ["Song (feat. Lou V (UK)", "Song [feat. Lou V (UK]", "Song (VIP)", "Song :( (feat. A)"],
+    [
+        "Song (feat. Lou V (UK)",
+        "Song [feat. Lou V (UK]",
+        "Song [feat. Lou V (UK) )]",
+        "Song (VIP)",
+        "Song :( (feat. A)",
+    ],
 )
 def test_nested_groups_skips_unbalanced_brackets_and_plain_groups(title: str) -> None:
     assert spans(Draft(title), "nested_groups") == []
@@ -122,12 +128,6 @@ def test_assemble_moves_the_versions_it_is_given_to_the_version() -> None:
     assert assemble(draft, cut=lambda claim: True, moved={6}) == (f"AEREA {CUT} | Set", " (live)")
 
 
-def test_is_emoticon_spots_a_bracket_after_a_colon_or_semicolon() -> None:
-    assert is_emoticon("i miss u :(", 10)
-    assert is_emoticon("hi ;-)", 5)
-    assert not is_emoticon("Song (VIP)", 5)
-
-
 def test_spaced_dashes_skips_a_dash_inside_brackets() -> None:
     text = "gg fuckin ez \u0d26\u0d4d\u0d26\u0d3f(\u02f5 \u2022\u0300 \u1d17 - \u02f5 ) - Kaia"
 
@@ -146,3 +146,11 @@ def test_assemble_marks_a_closer_whose_opener_was_cut() -> None:
     title, _version = assemble(draft, cut=lambda claim: True)
 
     assert title == f"Song {CUT} (prod. Hazy){CUT})"
+
+
+def test_trim_separators_moves_past_spaces_dashes_pipes_slashes_and_colons_at_the_edges() -> None:
+    text = " - Kaia / Lou V | "
+
+    assert trim_separators(text, 0, len(text)) == (3, 15)
+    assert trim_separators(" - ", 0, 3) == (3, 3)
+    assert trim_separators("Kaia - Song", 4, 7) == (7, 7)

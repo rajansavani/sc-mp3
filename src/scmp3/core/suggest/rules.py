@@ -3,24 +3,20 @@ the keep list, capitals and the final tidy. Emoji are in `emoji.py`."""
 
 import re
 
-from scmp3.core.suggest.draft import (
+from scmp3.core.suggest.brackets import (
     BRACKET_PAIRS,
+    BRACKETS,
     CLOSERS,
-    CUT,
     NOT_EMOTICON,
     OPENERS,
-    VERSION,
-    Context,
-    Draft,
-    has_words,
-    is_emoticon,
-    names_pattern,
+    scan_brackets,
 )
+from scmp3.core.suggest.draft import CUT, VERSION, Context, Draft, has_words, names_pattern
 from scmp3.core.suggest.names import strip_invisible
 from scmp3.core.suggest.words import Wordlists, pattern, phrase_pattern
 
 _DASHES = str.maketrans({"\u2013": "-", "\u2014": "-"})
-_ANY_BRACKET = re.escape(OPENERS + CLOSERS)
+_ANY_BRACKET = re.escape(BRACKETS)
 # Separators that can be left dangling once part of the title is gone.
 _SEPARATOR = r"[-|/:]"
 PIPES = re.compile("[|\uff5c]")
@@ -243,10 +239,10 @@ def balance_brackets(text: str, *, drop_strays: bool = True) -> str:
 
     With `drop_strays` off, the unmatched closers stay.
     """
-    open_at, unmatched = _scan_brackets(text)
-    dropped = set(unmatched) if drop_strays else set()
+    scan = scan_brackets(text)
+    dropped = set(scan.unmatched) if drop_strays else set()
     closing = ""
-    for index in open_at:
+    for index in scan.open_at:
         if has_words(text[index + 1 :]):
             closing = BRACKET_PAIRS[text[index]] + closing
         else:
@@ -257,7 +253,7 @@ def balance_brackets(text: str, *, drop_strays: bool = True) -> str:
 
 def _drop_cut_closers(text: str) -> str:
     """Drop the unmatched closers a cut left, as in "(feat. Lou V (prod. Hazy))" with both cut."""
-    _open_at, unmatched = _scan_brackets(text)
+    unmatched = scan_brackets(text).unmatched
     dropped = {index for index in unmatched if _after_cut(text, index)}
     return "".join(char for index, char in enumerate(text) if index not in dropped)
 
@@ -273,11 +269,11 @@ def carry_open_bracket(title: str, version: str) -> tuple[str, str]:
 
     With its feature kept, "Song (feat. Lou V (VIP Mix))" keeps the whole bracket as the version.
     """
-    open_at, _unmatched = _scan_brackets(title)
+    open_at = scan_brackets(title).open_at
     if not open_at:
         return title, version
     start = open_at[-1]
-    _still_open, closers = _scan_brackets(version)
+    closers = scan_brackets(version).unmatched
     if not closers or version[closers[0]] != BRACKET_PAIRS[title[start]]:
         return title, version
     return title[:start], title[start:] + version
@@ -285,25 +281,8 @@ def carry_open_bracket(title: str, version: str) -> tuple[str, str]:
 
 def ends_with_stray_closer(text: str) -> bool:
     """Whether `text` ends in a closing bracket with no opening one before it."""
-    _open_at, unmatched = _scan_brackets(text)
+    unmatched = scan_brackets(text).unmatched
     return bool(unmatched) and unmatched[-1] == len(text.rstrip()) - 1
-
-
-def _scan_brackets(text: str) -> tuple[list[int], list[int]]:
-    """Where the brackets left open are, and where the closers with no opener are."""
-    open_at: list[int] = []
-    unmatched: list[int] = []
-    for index, char in enumerate(text):
-        if is_emoticon(text, index):
-            continue
-        if char in OPENERS:
-            open_at.append(index)
-        elif char in CLOSERS:
-            if open_at and BRACKET_PAIRS[text[open_at[-1]]] == char:
-                open_at.pop()
-            else:
-                unmatched.append(index)
-    return open_at, unmatched
 
 
 def _drop_empty_groups(text: str) -> str:

@@ -6,9 +6,11 @@ from collections.abc import Mapping
 
 from scmp3.core.models import Settings, SourceInfo, Tags, TagSuggestion, TitleStyle
 from scmp3.core.suggest.album_title import same_title, song_title, without_single_suffix
-from scmp3.core.suggest.draft import CLOSERS, OPENERS
-from scmp3.core.suggest.names import comma_parts, same_artist
+from scmp3.core.suggest.brackets import CLOSERS, OPENERS
+from scmp3.core.suggest.name_splits import comma_parts
+from scmp3.core.suggest.names import same_artist
 from scmp3.core.suggest.rules import tidy
+from scmp3.core.suggest.words import Wordlists, load_wordlists
 from scmp3.core.suggest.youtube import uploader_name
 
 # The tokens a template may use. Anything else in braces is left as it is.
@@ -19,9 +21,9 @@ _BRACKET = re.compile(r"[()\[\]]")
 _WHOLE_NUMBER = re.compile("[0-9]+")
 # A hand-typed track number, optionally with the total: "3", "3/12" or "3 / 12".
 _TRACK = re.compile(r"([0-9]+)(?:\s*/\s*([0-9]+))?")
-# What credits the name right after it in a title: "w/", "w", "with", "feat.", "ft.", "x", "+",
-# "&", ";", "," or "@", as in "w/ edyn", "+Nosgov" or "@zjay".
-_CREDIT_MARKER = r"(?:(?<!\w)(?:w/|feat\.|ft\.)\s*|(?<!\w)(?:w|with|feat|ft|x)\s+|[+&;,]\s*|@)"
+# What credits the name right after it in a title besides the feature words in `wordlists.toml`:
+# "w", "x", "+", "&", ";", "," or "@", as in "w edyn", "+Nosgov" or "@zjay".
+_OTHER_CREDIT_MARKERS = r"(?<!\w)(?:w|x)\s+|[+&;,]\s*|@"
 # A bracketed group with no brackets inside, like "[edyn]" or "(edyn gabby)".
 _BRACKETED = re.compile(
     rf"[{re.escape(OPENERS)}]([^{re.escape(OPENERS + CLOSERS)}]*)[{re.escape(CLOSERS)}]"
@@ -50,23 +52,28 @@ def render(
     overrides: Mapping[str, str],
     settings: Settings,
     *,
+    words: Wordlists | None = None,
     source: SourceInfo | None = None,
 ) -> Tags:
     """The tags to write, in `style` or else the style setting. Hand-typed overrides always win.
 
-    `source` tells a single's album who uploaded the track and what its raw title was.
+    `words` decide which names the title already credits, as in "Song featuring Kaia", and what a
+    single's album leaves out. The shipped word lists are the default. `source` tells a single's
+    album who uploaded the track and what its raw title was.
     """
+    if words is None:
+        words = load_wordlists()
     title_template, artist_template = templates(style or settings.title_style, settings)
     values = token_values(suggestion, settings.artist_separator)
     # With no title text, the title stays empty rather than becoming just "(Kaia)".
     has_title = bool(values["title"] or values["version"])
-    title_values = _without_names_shown(values, suggestion, settings.artist_separator)
+    title_values = _without_names_shown(values, suggestion, settings.artist_separator, words)
     title = overrides.get("title", fill(title_template, title_values) if has_title else "")
     track_no, track_total = _track(overrides, suggestion)
     return Tags(
         title=title,
         artist=overrides.get("artist", fill(artist_template, values)),
-        album=_album(suggestion, overrides, settings, source),
+        album=_album(suggestion, overrides, settings, source, words),
         album_artist=_album_artist(suggestion, overrides, settings.artist_separator),
         year=_number(overrides, "year", suggestion.year),
         genre=_text_or_none(overrides, "genre", suggestion.genre),
@@ -96,7 +103,7 @@ def token_values(suggestion: TagSuggestion, separator: str) -> dict[str, str]:
 
 
 def _without_names_shown(
-    values: dict[str, str], suggestion: TagSuggestion, separator: str
+    values: dict[str, str], suggestion: TagSuggestion, separator: str, words: Wordlists
 ) -> dict[str, str]:
     """The values for the title, whose feat. part leaves out names the title already credits.
 
@@ -104,12 +111,13 @@ def _without_names_shown(
     name the title only mentions stays, so "Back to the Future (feat. Future)" keeps Future.
     """
     shown = suggestion.base_title + (suggestion.version or "")
-    featured = [name for name in suggestion.featured if not credits_name(shown, name)]
+    featured = [name for name in suggestion.featured if not credits_name(shown, name, words)]
     return {**values, "featured": separator.join(featured)}
 
 
-def credits_name(text: str, name: str) -> bool:
-    """Whether `text` credits `name`: right after a marker like "w/" or "@", or in brackets.
+def credits_name(text: str, name: str, words: Wordlists) -> bool:
+    """Whether `text` credits `name`: right after a marker like "featuring", "w/" or "@", or in
+    brackets.
 
     Case, spaces and a leading @ don't count, so "w/ sydneyrunner" credits "sydney runner".
     """
@@ -117,10 +125,15 @@ def credits_name(text: str, name: str) -> bool:
     if not chars:
         return False
     name_pattern = r"\s*".join(chars) + r"(?!\w)"
-    if re.search(_CREDIT_MARKER + name_pattern, text, re.IGNORECASE):
+    if re.search(_credit_marker(words) + name_pattern, text, re.IGNORECASE):
         return True
     groups = _BRACKETED.findall(text)
     return any(re.search(r"(?<!\w)@?" + name_pattern, group, re.IGNORECASE) for group in groups)
+
+
+def _credit_marker(words: Wordlists) -> str:
+    """A regex for what credits the name right after it: a feature word, or another marker."""
+    return rf"(?:(?:{words.feature}|{words.feature_bracketed})\s*|{_OTHER_CREDIT_MARKERS})"
 
 
 def fill(template: str, values: Mapping[str, str]) -> str:
@@ -179,6 +192,7 @@ def _album(
     overrides: Mapping[str, str],
     settings: Settings,
     source: SourceInfo | None,
+    words: Wordlists,
 ) -> str:
     """The album: typed, or the suggestion's, or else what the album-for-singles setting asks for.
 
@@ -197,7 +211,7 @@ def _album(
     uploader = uploader_name(source) if source else ""
 
     def alone(title: str) -> str:
-        return song_title(title, credited, uploader, settings)
+        return song_title(title, credited, uploader, settings, words)
 
     suggested = tidy(suggestion.base_title + (suggestion.version or ""))
     title = overrides.get("title", "").strip() or suggested

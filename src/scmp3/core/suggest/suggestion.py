@@ -9,6 +9,7 @@ from scmp3.core.suggest import (
     artist_lists,
     artists,
     emoji,
+    features,
     file_names,
     producers,
     rules,
@@ -18,7 +19,8 @@ from scmp3.core.suggest import (
 from scmp3.core.suggest.assembly import assemble
 from scmp3.core.suggest.draft import VERSION, Claim, Context, Draft
 from scmp3.core.suggest.labels import change_label, feature_label, new_change_id, shown_text
-from scmp3.core.suggest.names import any_same_artist, split_artist_list, strip_invisible
+from scmp3.core.suggest.name_splits import split_artist_list
+from scmp3.core.suggest.names import any_same_artist, strip_invisible
 from scmp3.core.suggest.words import Wordlists, load_wordlists
 
 Step = Callable[[Draft, Context], None]
@@ -27,10 +29,10 @@ Step = Callable[[Draft, Context], None]
 TITLE_STEPS: tuple[Step, ...] = (
     rules.claim_bracket_versions,  # first, since keep-list words are never removed
     rules.claim_bracket_promo,  # before features, so "(With Lyrics)" isn't a feature
-    artists.claim_bracket_features,
+    features.claim_bracket_features,
     rules.claim_bracket_producers,
     # After producers, so "(feat. Lou V (prod. Hazy))" leaves the producer credit its own change.
-    artists.claim_nested_features,
+    features.claim_nested_features,
     rules.claim_leading_promo,
     artists.claim_pipe_artist,
     rules.claim_pipe_segment,
@@ -39,7 +41,7 @@ TITLE_STEPS: tuple[Step, ...] = (
     rules.claim_inline_producers,
     artist_end.claim_artist_at_end,  # before the dash split, so "Numb - Linkin Park" isn't one
     artists.claim_title_artist,
-    artists.claim_inline_features,
+    features.claim_inline_features,
     rules.claim_custom_words,
     # Again, for promo that only ends the title once a feature is claimed: "Song FREE DL ft. X".
     rules.claim_trailing_promo,
@@ -47,9 +49,9 @@ TITLE_STEPS: tuple[Step, ...] = (
 )
 # The rules for a publisher artist name such as "Kaia feat. Lou V".
 ARTIST_FIELD_STEPS: tuple[Step, ...] = (
-    artists.claim_bracket_features,
-    artists.claim_nested_features,
-    artists.claim_inline_features,
+    features.claim_bracket_features,
+    features.claim_nested_features,
+    features.claim_inline_features,
 )
 # The rules for the uploader's name, which becomes the artist when nothing else names one.
 UPLOADER_STEPS: tuple[Step, ...] = (emoji.claim_emoji, emoji.settle_emoji)
@@ -220,7 +222,9 @@ def _publisher(drafts: _Drafts) -> artist_lists.PublisherArtists:
         name for names in lists for name in names if producers.is_producer_credit(name, words)
     ]
     uploaders = [drafts.uploader.text, uploader]
-    return artist_lists.publisher_artists(lists, from_title, uploaders, named_producers)
+    return artist_lists.publisher_artists(
+        lists, from_title, uploaders, named_producers, words=words
+    )
 
 
 def _artists(drafts: _Drafts, held: list[str]) -> tuple[list[str], list[str]]:
@@ -246,7 +250,9 @@ def _artists(drafts: _Drafts, held: list[str]) -> tuple[list[str], list[str]]:
         [name for credit in drafts.credits for name in _names(credit, "extract_feature")],
         uploader,
     )
-    main = artist_lists.choose_main(publisher.main, from_title, uploader, publisher.listed)
+    main = artist_lists.choose_main(
+        publisher.main, from_title, uploader, publisher.listed, words=drafts.context.words
+    )
     return artist_lists.settle(main, featured)
 
 

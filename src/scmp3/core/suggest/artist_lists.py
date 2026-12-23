@@ -1,25 +1,28 @@
 """Step 9 of the suggestion engine: the final main and featured lists, from the publisher's
 artists, the artists the title credits, and the uploader."""
 
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 from scmp3.core.suggest import rules
 from scmp3.core.suggest.draft import ARTIST_KINDS, CUT, VERSION, Claim, Draft
-from scmp3.core.suggest.names import (
-    JOINERS,
-    any_same_artist,
+from scmp3.core.suggest.name_splits import (
     comma_parts,
+    credit_parts,
+    has_joiner,
+    split_around,
+    split_credit,
+)
+from scmp3.core.suggest.names import (
+    any_same_artist,
     dedupe,
     dedupe_artists,
     fullest_spelling,
     has_stand_in,
-    joined_names,
     preferred_spelling,
     same_artist,
-    split_credit,
 )
+from scmp3.core.suggest.words import Wordlists
 
 
 @dataclass(frozen=True)
@@ -124,6 +127,8 @@ def publisher_artists(
     from_title: list[TitleArtist],
     uploader: Sequence[str],
     producers: Sequence[str] = (),
+    *,
+    words: Wordlists,
 ) -> PublisherArtists:
     """Main and featured names from the publisher's artists, each given as the names it lists.
 
@@ -131,8 +136,10 @@ def publisher_artists(
     `_leads`, and the others are featured. `uploader` has the uploader's spellings, such as with
     and without emoji. `producers` has the names that are producer credits, like "Prod. H2T".
     """
-    # Whole, for a name that's never split like "Above & Beyond", and in parts.
-    credited = [part for artist in from_title for part in [artist.base, *joined_names(artist.base)]]
+    # A listed name like "Chase & Status" stays one part, so "Chase & Status vs. Kaia" names it.
+    every = [name for names in lists for name in names]
+    credited = _whole_and_in_parts([artist.base for artist in from_title], words, every)
+    uploader_parts = _whole_and_in_parts(uploader, words, every)
     main: list[str] = []
     featured: list[str] = []
     listed: list[str] = []
@@ -140,26 +147,35 @@ def publisher_artists(
         if len(names) < 2:
             main.extend(names)
             continue
-        leads = _leads(names, credited, uploader, producers)
+        leads = _leads(names, credited, uploader_parts, producers)
         main.extend(leads)
         featured.extend(name for name in names if name not in leads)
         listed.extend(names)
     return PublisherArtists(main, featured, listed)
 
 
+def _whole_and_in_parts(
+    credits: Sequence[str], words: Wordlists, whole: Sequence[str]
+) -> list[str]:
+    """Each credit whole, for a name that's never split like "Above & Beyond", then its parts.
+
+    A name in `whole` is one part, however many joiners it has.
+    """
+    return [part for credit in credits for part in [credit, *credit_parts(credit, words, whole)]]
+
+
 def _leads(
-    names: list[str], credited: list[str], uploader: Sequence[str], producers: Sequence[str]
+    names: list[str], credited: list[str], uploader: list[str], producers: Sequence[str]
 ) -> list[str]:
     """A list's main names: the ones the title's artist part credits, in its order, when it
     credits several, or one that isn't the uploader, as in "Obito - Song" from Prod. H2T.
 
     Otherwise the user's rule applies: the uploader when it's listed, every name of it when it's
     a duo like "Rival & Cadmium", or else the first name. A name that is a producer credit, like
-    "Prod. H2T", is main only when every name is one.
+    "Prod. H2T", is main only when every name is one. `uploader` has its spellings and parts.
     """
     named = _named(names, credited)
-    uploader_parts = [part for spelling in uploader for part in [spelling, *joined_names(spelling)]]
-    by_uploader = _named(names, uploader_parts)
+    by_uploader = _named(names, uploader)
     if len(named) > 1 or (named and not any_same_artist(named, by_uploader)):
         return named
     artists = [name for name in names if not any_same_artist([name], producers)] or names
@@ -176,6 +192,8 @@ def choose_main(
     from_title: list[TitleArtist],
     uploader: str,
     listed: Sequence[str] = (),
+    *,
+    words: Wordlists,
 ) -> list[str]:
     """The publisher artists, joined by new ones from the title; else the uploader.
 
@@ -189,7 +207,7 @@ def choose_main(
     main = _spelled_as_uploader(list(publisher), uploader)
     spelled_by_publisher = set(main)
     for artist in from_title:
-        _add_title_artist(main, artist, spelled_by_publisher, listed)
+        _add_title_artist(main, artist, spelled_by_publisher, listed, words)
     # Again at the end, since a title artist can bring a lost letter of its own.
     return _spelled_as_uploader(dedupe_artists(main, fullest_spelling), uploader)
 
@@ -204,7 +222,11 @@ def _spelled_as_uploader(names: list[str], uploader: str) -> list[str]:
 
 
 def _add_title_artist(
-    main: list[str], artist: TitleArtist, spelled_by_publisher: set[str], listed: Sequence[str]
+    main: list[str],
+    artist: TitleArtist,
+    spelled_by_publisher: set[str],
+    listed: Sequence[str],
+    words: Wordlists,
 ) -> None:
     """Add a title artist the publisher's artists don't name yet.
 
@@ -214,40 +236,26 @@ def _add_title_artist(
     if matches:
         _respell(main, matches[0], artist, from_publisher=main[matches[0]] in spelled_by_publisher)
         return
-    parts = joined_names(artist.base)
+    # Publisher names are held whole, so "Chase & Status vs. Kaia" names a lone "Chase & Status".
+    named = [*listed, *main]
+    parts = credit_parts(artist.base, words, named)
     # One name in common with a whole artist is enough, so "Kaia & Lou V" joins no "Kaia".
-    whole = [name for name in main if not any_same_artist([name], listed)]
+    # A whole artist with a joiner, like "Tyler, The Creator", is split around below instead.
+    whole = [name for name in main if not any_same_artist([name], listed) and not has_joiner(name)]
     if any_same_artist(parts, whole):
         return
     # A feature put back must show, so only a plain credit counts as named by a list.
-    if artist.name == artist.base and _all_in_lists(parts, main, listed):
+    if artist.name == artist.base and all_in_lists(parts, main, listed):
         return
     # "Obito & Lou V" with Obito listed adds Lou V beside the listed Obito, never Obito again.
-    if artist.name == artist.base and any_same_artist(parts, listed):
-        main.extend(_around(artist.base, listed))
+    if artist.name == artist.base and any_same_artist(parts, named):
+        pieces = split_around(artist.base, named, words)
+        main.extend(piece for piece, is_listed in pieces if not is_listed)
         return
     main.append(artist.name)
 
 
-def _around(credit: str, names: Sequence[str]) -> list[str]:
-    """The runs of a credit between the names `names` has: "Obito & Lou V" around Obito is Lou V."""
-    tokens = re.split(f"({JOINERS})", credit)
-    parts, joiners = tokens[0::2], tokens[1::2]
-    runs: list[str] = []
-    run = ""
-    for index, part in enumerate(parts):
-        if any_same_artist([part], names):
-            runs.append(run)
-            run = ""
-        elif run:
-            run += joiners[index - 1] + part
-        else:
-            run = part
-    runs.append(run)
-    return [run.strip() for run in runs if run.strip()]
-
-
-def _all_in_lists(parts: list[str], main: list[str], listed: Sequence[str]) -> bool:
+def all_in_lists(parts: list[str], main: list[str], listed: Sequence[str]) -> bool:
     """Whether lists like "Rival, Cadmium, Harley Bird" name every one of `parts`.
 
     One isn't enough, since "Tyler" may be part of "Tyler, The Creator", and "Kaia & Lou V"

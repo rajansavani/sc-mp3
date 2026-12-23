@@ -1,5 +1,7 @@
 """Tests for rendering a suggestion: presets, custom templates, settings and overrides."""
 
+from dataclasses import replace
+
 import pytest
 
 from scmp3.core.models import (
@@ -12,6 +14,7 @@ from scmp3.core.models import (
 )
 from scmp3.core.suggest import render
 from scmp3.core.suggest.render import InvalidOverride, credits_name, fill
+from scmp3.core.suggest.words import alternation, load_wordlists
 
 FULL = TagSuggestion(
     base_title="Midnight Drive",
@@ -365,6 +368,12 @@ def test_feat_in_title_leaves_out_names_the_title_already_shows() -> None:
         ("Sweeeep w/ sydneyrunner @zjay", "zjay", True),
         ("Sweeeep w/ sydneyrunner", "sydney runner", True),
         ("Rival & Cadmium - Seasons", "Cadmium", True),
+        ("Song featuring Kaia edit", "Kaia", True),
+        ("Song feat. Kaia edit", "Kaia", True),
+        ("Song ft Kaia edit", "Kaia", True),
+        ("Song with Kaia", "Kaia", True),
+        ("Song x Kaia", "Kaia", True),
+        ("Song featuringKaia", "Kaia", False),
         ("Back to the Future", "Future", False),
         ("eri tash", "tash", False),
         ("w/ edynx", "edyn", False),
@@ -374,7 +383,31 @@ def test_feat_in_title_leaves_out_names_the_title_already_shows() -> None:
 def test_credits_name_needs_a_credit_marker_or_brackets(
     text: str, name: str, credited: bool
 ) -> None:
-    assert credits_name(text, name) is credited
+    assert credits_name(text, name, load_wordlists()) is credited
+
+
+@pytest.mark.parametrize("keywords", ["feature", "feature_bracketed"])
+def test_a_feature_keyword_added_to_the_word_lists_credits_the_name_after_it(
+    keywords: str,
+) -> None:
+    shipped = load_wordlists()
+    words = replace(shipped, **{keywords: alternation(["avec"])})
+
+    assert credits_name("Song avec Kaia edit", "Kaia", words)
+    assert not credits_name("Song avec Kaia edit", "Kaia", shipped)
+
+
+def test_render_checks_the_feat_wording_against_the_word_lists_it_is_given() -> None:
+    suggestion = TagSuggestion(
+        base_title="Song avec Kaia edit", main_artists=["Mara"], featured=["Kaia"]
+    )
+    words = replace(load_wordlists(), feature=alternation(["avec"]))
+
+    shipped = render(suggestion, "feat_in_title", {}, Settings())
+    given = render(suggestion, "feat_in_title", {}, Settings(), words=words)
+
+    assert shipped.title == "Song avec Kaia edit (feat. Kaia)"
+    assert given.title == "Song avec Kaia edit"
 
 
 def test_feat_in_title_keeps_a_name_the_title_only_mentions() -> None:

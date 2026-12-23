@@ -121,6 +121,49 @@ def test_a_file_name_with_19_features_is_cut_to_fit_the_windows_path_limit(
     assert len(tags.title) > len(destination.stem)
 
 
+def test_a_title_with_a_hold_marker_of_its_own_gets_a_suggestion() -> None:
+    suggestion = suggest(track("Song (feat. (\x000\x00) Kaia)", "Mara", []), Settings())
+
+    assert suggestion.base_title == "Song"
+    assert (suggestion.main_artists, suggestion.featured) == (["Mara"], ["(0) Kaia"])
+
+
+# A NUL alone, markers like the ones a hold makes, and the "\x01" and "\x02" markers of old.
+@pytest.mark.parametrize("marker", ["\x00", "\x000\x00", "\x001\x00", "\x01", "\x010\x01", "\x02"])
+def test_a_hold_marker_character_anywhere_still_gives_a_suggestion(marker: str) -> None:
+    source = track(
+        f"Chase & Status vs. Kaia {marker} - Song (feat. ({marker}) Lou V & ({marker}))",
+        "Mara",
+        [f"Mara, {marker}Chase & Status"],
+    )
+
+    suggestion = suggest(source, Settings())
+
+    assert suggestion.base_title == "Song"
+    assert all("\x00" not in name for name in suggestion.featured)
+
+
+@pytest.mark.parametrize(
+    ("title", "first"),
+    [("E & A & B.9'C & D. & F - Song", []), ("Song (feat. E & A & B.9'C & D. & F)", ["Mara"])],
+)
+def test_a_nul_in_a_youtube_artist_name_still_gives_a_suggestion(
+    title: str, first: list[str]
+) -> None:
+    # YouTube artists reach the engine as they are, so these NULs sit next to held names.
+    artists = [*first, "A & B.", "'C & D.", "E & \x00", "\x00 & F"]
+    source = SourceInfo(
+        kind="youtube",
+        id="youtube:q3StatBloom",
+        url="https://www.youtube.com/watch?v=q3StatBloom",
+        title=title,
+        uploader="Mara",
+        artists=artists,
+    )
+
+    assert suggest(source, Settings()).base_title == "Song"
+
+
 def test_a_lone_duo_in_publisher_text_stays_one_artist() -> None:
     suggestion = suggest(track("Baddadan", "UKF", ["Chase & Status"]), Settings())
 

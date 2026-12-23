@@ -1,35 +1,21 @@
-"""Steps 4 and 5 of the suggestion engine: the artist in the title and featured artists."""
+"""Step 4 of the suggestion engine: the artist in the title. Step 5 is in `features.py`."""
 
-import re
 from dataclasses import dataclass
 from typing import Literal
 
 from scmp3.core.suggest import decorations, file_names, rules, youtube
 from scmp3.core.suggest.draft import (
-    SEPARATORS,
     VERSION,
     Claim,
     Context,
     Draft,
-    Group,
     has_words,
-    names_pattern,
     spaced_dashes,
+    trim_separators,
 )
-from scmp3.core.suggest.names import (
-    JOINERS,
-    any_same_artist,
-    channel_key,
-    name_key,
-    same_artist,
-    split_credit,
-    split_names,
-    strip_invisible,
-)
+from scmp3.core.suggest.name_splits import JOINERS, credit_parts, split_credit
+from scmp3.core.suggest.names import any_same_artist, channel_key, same_artist, strip_invisible
 from scmp3.core.suggest.words import Wordlists, pattern, phrase_pattern
-
-# Stands in for a publisher name while feature text is split, so the name stays whole.
-_HELD = re.compile("\x00([0-9]+)\x00")
 
 Ending = Literal["version", "title", "unclear"]
 
@@ -56,85 +42,6 @@ class ArtistPart:
     is_list: bool  # it joins several artists, or has a feature
     has_feature: bool
     wrapped: tuple[Claim, ...] = ()  # emoji claims around it that go with it
-
-
-def claim_bracket_features(draft: Draft, context: Context) -> None:
-    """Step 5 in brackets: "(feat. Lou V)", "[ft. A & B]", "(with Lou V)" and "(w/ Lou V)"."""
-    _claim_feature_groups(draft, context, draft.groups())
-
-
-def claim_nested_features(draft: Draft, context: Context) -> None:
-    """Step 5 in brackets with brackets inside, once the inner ones are claimed.
-
-    "(feat. Lou V (UK))" features "Lou V (UK)". An inner version or producer credit keeps its
-    own claim, as in "(feat. Lou V (prod. Hazy))".
-    """
-    _claim_feature_groups(draft, context, [*draft.groups(), *draft.nested_groups()])
-
-
-def _claim_feature_groups(draft: Draft, context: Context, groups: list[Group]) -> None:
-    """Claim each group that starts with a feature keyword."""
-    words = context.words
-    keyword = pattern(rf"^\s*{words.feature}\s*:?\s*(?P<names>.*\S)")
-    bracket_keyword = pattern(rf"^\s*{words.feature_bracketed}\s*(?P<names>.*\S)")
-    for group in groups:
-        match = keyword.search(group.inner) or bracket_keyword.search(group.inner)
-        if match is None:
-            continue
-        names = _feature_names(match["names"], context)
-        # "(With You)" and "(with Strings)" are part of the title.
-        if not names or name_key(names[0]) in words.not_names:
-            continue
-        draft.claim_credit("extract_feature", group, names=tuple(names))
-
-
-def claim_inline_features(draft: Draft, context: Context) -> None:
-    """Step 5 outside brackets: "ft. Drake" up to a dash, a bracket, a producer or the end."""
-    words = context.words
-    regex = pattern(rf"{words.feature}\s*:?\s*{names_pattern(words.producer)}")
-    for start, end, names_text in draft.inline_matches(regex):
-        names = _feature_names(names_text, context)
-        if names:
-            measure = _may_be_a_measure(draft.text[:start], words)
-            sure = not measure and _looks_like_names(names_text, words)
-            draft.claim("extract_feature", start, end, enabled=sure, names=tuple(names))
-
-
-def _looks_like_names(text: str, words: Wordlists) -> bool:
-    """Whether text after an unbracketed "ft" reads as names, so the feature is sure.
-
-    "ft nobody lmfao" and "ft me sigilkore song" are jokes, and "ft Lou V Sigilkore edit" ends in
-    a version that may hold part of the credit, so those are only offered.
-    """
-    key = name_key(text)
-    if any(key == word or key.startswith(f"{word} ") for word in words.joke_starts):
-        return False
-    return not pattern(rf"{words.made_by}\W*$").search(text)
-
-
-def _may_be_a_measure(before: str, words: Wordlists) -> bool:
-    """Whether "ft" after this text may mean feet or Fort, as in "Six Ft" or "in Ft. Lauderdale".
-
-    A small number counts, but not a year like "2024" or a part number like "Pt. 2".
-    """
-    if pattern(rf"{words.part_words}\s*[0-9]+\s*$").search(before):
-        return False
-    return bool(pattern(rf"(?:(?<!\S)[0-9]{{1,2}}|{words.uncertain_after})\s*$").search(before))
-
-
-def _feature_names(text: str, context: Context) -> list[str]:
-    """Split featured names, keeping a publisher artist like "Chase & Status" whole."""
-    held: list[str] = []
-
-    def hold(match: re.Match[str]) -> str:
-        held.append(match.group())
-        return f"\x00{len(held) - 1}\x00"
-
-    for name in sorted(context.publisher, key=len, reverse=True):
-        if pattern(JOINERS).search(name):
-            text = pattern(phrase_pattern(name)).sub(hold, text)
-    names = split_names(text)
-    return [_HELD.sub(lambda match: held[int(match[1])], name) for name in names]
 
 
 def claim_title_artist(draft: Draft, context: Context) -> None:
@@ -197,19 +104,13 @@ def read_artist_part(
 ) -> ArtistPart | None:
     """Read the text between `start` and the separator at `part_end` as an artist credit."""
     masked = draft.masked()
-    end = part_end
-    while start < end and masked[start] in SEPARATORS:
-        start += 1
+    start, end = trim_separators(masked, start, part_end)
     feature = pattern(context.words.feature).search(masked, start, end)
     if feature:
-        end = feature.start()
-    while end > start and masked[end - 1] in SEPARATORS:
-        end -= 1
+        start, end = trim_separators(masked, start, feature.start())
     # A closing bracket left by a credit cut short, as in "Kaia (feat. Lou V (prod. Hazy))".
     while end > start and rules.ends_with_stray_closer(masked[start:end]):
-        end -= 1
-        while end > start and masked[end - 1] in SEPARATORS:
-            end -= 1
+        start, end = trim_separators(masked, start, end - 1)
     bounds = decorations.artist_bounds(draft, context, start, end, part_end)
     start, end = bounds.start, bounds.end
     text = strip_invisible(decorations.part_text(draft, bounds))
@@ -298,11 +199,7 @@ def dash_segments(masked: str) -> list[Segment]:
     bounds = [-1, *cuts, len(masked)]
     segments: list[Segment] = []
     for index in range(len(bounds) - 1):
-        start, end = bounds[index] + 1, bounds[index + 1]
-        while start < end and masked[start] in SEPARATORS:
-            start += 1
-        while end > start and masked[end - 1] in SEPARATORS:
-            end -= 1
+        start, end = trim_separators(masked, bounds[index] + 1, bounds[index + 1])
         if start < end:
             segments.append(Segment(start, end, bounds[index] if index else start))
     return segments
@@ -336,11 +233,7 @@ def _is_collaboration(text: str, words: Wordlists) -> bool:
     return bool(pattern(JOINERS).search(text) or pattern(words.together).search(text))
 
 
-def _credit_parts(text: str, words: Wordlists) -> list[str]:
-    """The names a credit joins, for matching only: "Chase & Status" gives Chase and Status."""
-    return [part for part in pattern(rf"{JOINERS}|\s+{words.together}\s+").split(text) if part]
-
-
 def _names_publisher(text: str, context: Context) -> bool:
     """Whether a credit is a publisher artist, whole or by one of the names it joins."""
-    return any_same_artist([text, *_credit_parts(text, context.words)], context.publisher)
+    parts = credit_parts(text, context.words, context.publisher)
+    return any_same_artist([text, *parts], context.publisher)
