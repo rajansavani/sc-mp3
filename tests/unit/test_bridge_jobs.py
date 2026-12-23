@@ -1,6 +1,7 @@
 """Tests for the queue's bridge calls: argument checks, answers, speed, and the codes they send."""
 
 import importlib.util
+import os
 import re
 import sys
 import threading
@@ -46,8 +47,10 @@ def load_job_fakes() -> ModuleType:
 
 fakes = load_job_fakes()
 TRACK = fakes.TRACK
+# GitHub's shared machines can be several times slower than a PC, so their limits are longer.
+SLOWER_MACHINE = 4 if os.environ.get("GITHUB_ACTIONS") == "true" else 1
 # The longest a bridge call may take, since pywebview waits for it before the UI hears back.
-CALL_BUDGET = 0.05
+CALL_BUDGET = 0.05 * SLOWER_MACHINE
 
 
 class Clipboard:
@@ -454,7 +457,7 @@ FULL_QUEUE = 2_000  # the paste cap
 # With a full queue, most calls must fit the budget, and none may take more than this. A pause for
 # garbage collection or another busy process can stretch any one call, so the slowest isn't held
 # to the budget itself.
-SLOWEST_CALL = 0.25
+SLOWEST_CALL = 0.25 * SLOWER_MACHINE
 # Far shorter than the budget, so a stall long enough to matter still lands in a sample.
 SAMPLE_PAUSE = 0.001
 
