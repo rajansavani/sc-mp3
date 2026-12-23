@@ -34,7 +34,7 @@ def render_tags(
 
     Raises InvalidOverride for a typed number that isn't one, or that no tag can hold.
     """
-    tags = render(suggestion, style, overrides or {}, settings)
+    tags = render(suggestion, style, overrides or {}, settings, source=source)
     _check_numbers(tags)
     if source.kind == "file":
         # A file keeps its own comment and link, which retag reads again as it writes.

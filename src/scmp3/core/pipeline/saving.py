@@ -74,7 +74,8 @@ def destination(
         staged.fmt,
         style=style,
         in_album_set=in_album_set,
-        album_from_singles_setting=suggestion.album is None and not typed_album,
+        # The setting also replaces a source's album that names the track itself.
+        album_from_singles_setting=tags.album != suggestion.album and not typed_album,
         source_titles=(suggestion.base_title, source.title),
     )
 

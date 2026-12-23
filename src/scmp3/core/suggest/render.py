@@ -4,10 +4,12 @@ and the feat. wording. Filenames are rendered by the library rules, not here."""
 import re
 from collections.abc import Mapping
 
-from scmp3.core.models import Settings, Tags, TagSuggestion, TitleStyle
+from scmp3.core.models import Settings, SourceInfo, Tags, TagSuggestion, TitleStyle
+from scmp3.core.suggest.album_title import same_title, song_title, without_single_suffix
 from scmp3.core.suggest.draft import CLOSERS, OPENERS
 from scmp3.core.suggest.names import comma_parts, same_artist
 from scmp3.core.suggest.rules import tidy
+from scmp3.core.suggest.youtube import uploader_name
 
 # The tokens a template may use. Anything else in braces is left as it is.
 _TOKEN = re.compile(r"\{(title|version|main|featured|artists)\}")
@@ -47,8 +49,13 @@ def render(
     style: TitleStyle | None,
     overrides: Mapping[str, str],
     settings: Settings,
+    *,
+    source: SourceInfo | None = None,
 ) -> Tags:
-    """The tags to write, in `style` or else the style setting. Hand-typed overrides always win."""
+    """The tags to write, in `style` or else the style setting. Hand-typed overrides always win.
+
+    `source` tells a single's album who uploaded the track and what its raw title was.
+    """
     title_template, artist_template = templates(style or settings.title_style, settings)
     values = token_values(suggestion, settings.artist_separator)
     # With no title text, the title stays empty rather than becoming just "(Kaia)".
@@ -59,7 +66,7 @@ def render(
     return Tags(
         title=title,
         artist=overrides.get("artist", fill(artist_template, values)),
-        album=overrides.get("album", _album(suggestion, overrides, settings)),
+        album=_album(suggestion, overrides, settings, source),
         album_artist=_album_artist(suggestion, overrides, settings.artist_separator),
         year=_number(overrides, "year", suggestion.year),
         genre=_text_or_none(overrides, "genre", suggestion.genre),
@@ -167,19 +174,49 @@ def _from_first_bracket(literal: str) -> str:
     return literal[bracket.start() :] if bracket else ""
 
 
-def _album(suggestion: TagSuggestion, overrides: Mapping[str, str], settings: Settings) -> str:
-    """The suggestion's album, or else what the album-for-singles setting asks for.
+def _album(
+    suggestion: TagSuggestion,
+    overrides: Mapping[str, str],
+    settings: Settings,
+    source: SourceInfo | None,
+) -> str:
+    """The album: typed, or the suggestion's, or else what the album-for-singles setting asks for.
 
-    "Same as the title" means the title without its artists, in every style: the base title and
-    version, or the title typed by hand.
+    "Same as the title" means the song's title alone, in every style: the suggested title or the
+    typed one, with its version and without artists or features. It also replaces an album from
+    the source that names the track itself, like "Paper Moon (feat. Lou V)".
     """
-    if suggestion.album is not None:
+    # First, since every track of an album set has one, and reading titles is slow.
+    if "album" in overrides:
+        return overrides["album"]
+    if settings.singles_album != "title":
+        texts = {"fixed": settings.singles_album_text, "blank": ""}
+        return texts[settings.singles_album] if suggestion.album is None else suggestion.album
+    credited = [*suggestion.main_artists, *suggestion.featured]
+    credited += _typed_names(overrides.get("artist", ""), settings.artist_separator)
+    uploader = uploader_name(source) if source else ""
+
+    def alone(title: str) -> str:
+        return song_title(title, credited, uploader, settings)
+
+    suggested = tidy(suggestion.base_title + (suggestion.version or ""))
+    title = overrides.get("title", "").strip() or suggested
+    if suggestion.album is None:
+        return alone(title)
+    # A file's album is what Spotify's playlists know it by, so a re-tag keeps it.
+    if source is not None and source.kind == "file":
         return suggestion.album
-    title = overrides.get("title", "").strip() or tidy(
-        suggestion.base_title + (suggestion.version or "")
-    )
-    choices = {"title": title, "fixed": settings.singles_album_text, "blank": ""}
-    return choices[settings.singles_album]
+    album = without_single_suffix(suggestion.album)
+    titles = {title, suggested, source.title if source else title}
+    # These are often the same text, and each is read once.
+    songs = {text: alone(text) for text in {album, *titles}}
+    names_the_track = any(same_title(songs[album], songs[text]) for text in titles)
+    return songs[title] if names_the_track else suggestion.album
+
+
+def _typed_names(typed: str, separator: str) -> list[str]:
+    """A typed artist whole and as the names it lists, for matching only."""
+    return [typed, *comma_parts(typed), *_separator_parts(typed, separator)] if typed else []
 
 
 def _album_artist(suggestion: TagSuggestion, overrides: Mapping[str, str], separator: str) -> str:

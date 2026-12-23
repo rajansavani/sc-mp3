@@ -288,6 +288,8 @@ def test_the_title_style_picks_the_file_name(
         (None, {"album": "Night Drives EP"}, "80M - Night Drives EP"),
         # The source's own title still counts after the title is edited.
         ("The Following", {"title": "Following"}, ""),
+        # The album becomes "Following", which matches no title as it was written.
+        ("The Following (feat. Lou V)", {"title": "80M - Following"}, ""),
     ],
 )
 def test_album_subfolders_are_only_for_albums_that_arent_the_track_itself(

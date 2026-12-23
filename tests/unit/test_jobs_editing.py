@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from scmp3.app import job_cover_tasks
+from scmp3.app.job_artists import ArtistList
 from scmp3.app.job_editing import rebuilt_suggestion
 from scmp3.core import paths
 from scmp3.core.errors import ErrorKind, ScmpError
@@ -49,6 +50,22 @@ def staging(job_id: str) -> Path:
 
 
 # Editing
+
+
+def test_a_typed_title_gives_a_single_an_album_without_its_artists(jobs: Harness) -> None:
+    jobs.change_settings(title_style="all_in_title")
+    job_id = jobs.add_and_resolve()
+    title = "Paper Moon (kaia, lou v, mara)"
+    assert jobs.manager.update_fields(job_id, {"title": title}) == {}
+    tags = jobs.job(job_id)["tags"]
+    assert (tags["title"], tags["album"]) == (title, "Paper Moon")
+
+
+def test_the_uploader_still_marks_the_titles_artists_after_a_new_artist_list(jobs: Harness) -> None:
+    jobs.steps.sources[TRACK] = fakes.source_for(TRACK, "KAIA LOU VEE - PAPER MOON")
+    job_id = jobs.add_and_resolve()
+    assert "error" not in jobs.manager.set_artists(job_id, ArtistList.of(["Mara"], []))
+    assert jobs.job(job_id)["tags"]["album"] == "PAPER MOON"
 
 
 def test_hand_edits_are_kept_exactly_as_typed(jobs: Harness) -> None:
