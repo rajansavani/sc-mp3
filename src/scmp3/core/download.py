@@ -19,12 +19,16 @@ from scmp3.core import paths
 from scmp3.core.engine import ProgressHook, load_yt_dlp
 from scmp3.core.errors import Cancelled, ErrorKind, ScmpError
 from scmp3.core.models import Progress
+from scmp3.core.reconnect import Reconnects
+from scmp3.core.sources import ytdlp_errors
 
 if TYPE_CHECKING:
     from yt_dlp import YoutubeDL
 
 # Stream URLs expire, so info older than this is extracted again before downloading.
 STALE_AFTER = 10 * 60  # seconds
+# Shorter than for API requests, so a connection that went silent is replaced sooner.
+SOCKET_TIMEOUT = 10  # seconds
 SOURCE_STEM = "source"
 DEFAULT_PURGE_DAYS = 7
 
@@ -59,16 +63,20 @@ def download(
     cancel: threading.Event | None = None,
     reextract: Reextract | None = None,
     clock: Clock = time.time,
+    reconnects: Reconnects | None = None,
 ) -> Path:
     """Download one format of an extracted track into `staging_dir` and return the file's path.
 
     It first deletes every source.* file an earlier download left in the folder, so callers
     should give their own files other names.
 
-    Raises Cancelled when `cancel` is set, and then leaves no source.* file behind. Work yt-dlp
-    does on its own can't be interrupted: the HLS fixup with ffmpeg, and the ffmpeg download
-    for playlists its HLS downloader can't handle. A cancel during that work takes effect when
-    the work ends. Other yt-dlp errors reach the caller unchanged.
+    After a dropped connection it goes on from where it was, waiting as `reconnects` says. A
+    download that fails or is cancelled leaves no source.* file behind.
+
+    Raises Cancelled when `cancel` is set. Work yt-dlp does on its own can't be interrupted: the
+    HLS fixup with ffmpeg, and the ffmpeg download for playlists its HLS downloader can't handle.
+    A cancel during that work takes effect when the work ends. Other yt-dlp errors reach the
+    caller unchanged.
     """
     _stop_if_cancelled(cancel)
     if _is_stale(info, clock()):
@@ -79,6 +87,7 @@ def download(
     yt_dlp = load_yt_dlp()
     # Drops what an earlier format choice left in the info, as yt-dlp's --load-info-json does.
     clean_info = yt_dlp.YoutubeDL.sanitize_info(dict(info), remove_private_keys=True)
+    reconnects = reconnects or Reconnects(cancel)
     options = {
         "format": format_id,
         "outtmpl": source_template(staging_dir),
@@ -86,15 +95,27 @@ def download(
         "overwrites": True,
         # A fragment that keeps failing fails the download, instead of leaving a gap in the audio.
         "skip_unavailable_fragments": False,
+        "socket_timeout": SOCKET_TIMEOUT,
+        # For a whole file, and for each fragment. Never run yt-dlp again on partial fragments
+        # instead: it repeats a SoundCloud stream's first part, then skips some of the audio.
+        "retries": reconnects.tries,
+        "retry_sleep_functions": {"http": reconnects.wait},
     }
-    hook = _progress_hook(on_progress, cancel, yt_dlp.utils.DownloadCancelled)
+    hook = _progress_hook(on_progress, cancel, yt_dlp.utils.DownloadCancelled, reconnects)
     cancelled = False
     try:
         with ydl_factory(progress_hook=hook, extra=options) as ydl:
             result = ydl.process_ie_result(clean_info, download=True)
-    except yt_dlp.utils.DownloadCancelled:
+    except (yt_dlp.utils.DownloadCancelled, Cancelled):
         # Cancelled is raised after this block, which lets go of yt-dlp's frames and open files.
         cancelled = True
+    except Exception as error:
+        if ytdlp_errors.to_scmp_error(error).kind == ErrorKind.internal:
+            # Logged here, since the traceback goes when the files are released.
+            log.error("yt-dlp stopped with an unexpected error", exc_info=error)
+        ytdlp_errors.release_files(error)
+        _remove_leftovers_or_warn(staging_dir, "After a failed download")
+        raise
 
     # A cancel that arrives after the last progress update still counts.
     if cancelled or _is_set(cancel):
@@ -151,12 +172,17 @@ def _end_cancelled(staging_dir: Path) -> NoReturn:
     """Delete what a cancelled download left in the folder, then raise Cancelled."""
     # yt-dlp's fragment downloader keeps its files open until its objects are collected.
     gc.collect()
+    _remove_leftovers_or_warn(staging_dir, "After a cancel")
+    raise Cancelled
+
+
+def _remove_leftovers_or_warn(staging_dir: Path, when: str) -> None:
+    """Delete the folder's source.* files, only logging a file that can't be deleted."""
     try:
         _remove_leftovers(staging_dir)
     except ScmpError as error:
-        # The next download in this folder clears it again.
-        log.warning("After a cancel, %s", error.detail)
-    raise Cancelled
+        # The next download in this folder clears it again, and so does the job's cleanup.
+        log.warning("%s, %s", when, error.detail)
 
 
 def _is_stale(info: Mapping[str, Any], now: float) -> bool:
@@ -181,6 +207,7 @@ def _progress_hook(
     on_progress: ProgressCallback | None,
     cancel: threading.Event | None,
     cancelled_error: type[Exception],
+    reconnects: Reconnects,
 ) -> ProgressHook:
     """A yt-dlp progress hook that reports progress and stops the download on cancel."""
 
@@ -188,10 +215,12 @@ def _progress_hook(
         if cancel is not None and cancel.is_set():
             # yt-dlp lets this exception through to process_ie_result's caller.
             raise cancelled_error()
-        if on_progress is None:
+        if status.get("status") not in ("downloading", "finished"):
             return
-        if status.get("status") in ("downloading", "finished"):
-            on_progress(progress_from(status))
+        progress = progress_from(status)
+        reconnects.received(progress.downloaded)
+        if on_progress is not None:
+            on_progress(progress)
 
     return hook
 

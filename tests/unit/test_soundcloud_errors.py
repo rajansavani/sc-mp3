@@ -276,6 +276,33 @@ def test_a_download_cut_short_is_offline() -> None:
     assert ytdlp_errors.error_kind(reported(cut_short, message)) is ErrorKind.offline
 
 
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "32768 bytes read, 169377 more expected",
+        "('Connection aborted.', ConnectionResetError(10054, 'An existing connection was closed'))",
+        "HTTPSConnectionPool(host='media.example', port=443): Read timed out.",
+        "HTTPSConnection(host='media.example', port=443): Failed to resolve 'media.example'",
+        "Failed to perform, curl: (28) Operation too slow. Less than 1 bytes/sec transferred",
+        "Failed to perform, curl: (56) Recv failure: Connection was reset.",
+    ],
+)
+def test_a_transfer_that_broke_is_offline_though_yt_dlp_gives_no_cause(reason: str) -> None:
+    # Outside an except block, yt-dlp's exc_info is empty and only its words are left.
+    error = DownloadError(f"ERROR: \r[download] Got error: {reason}", (None, None, None))
+    assert ytdlp_errors.error_kind(error) is ErrorKind.offline
+
+
+@pytest.mark.parametrize(
+    ("status", "kind"), [(403, ErrorKind.engine_outdated), (503, ErrorKind.service_down)]
+)
+def test_a_status_says_more_than_the_transfer_that_broke_on_it(
+    status: int, kind: ErrorKind
+) -> None:
+    error = DownloadError(f"ERROR: \r[download] Got error: HTTP Error {status}: No")
+    assert ytdlp_errors.error_kind(error) is kind
+
+
 def test_context_is_followed_only_to_find_an_os_error() -> None:
     # An error yt-dlp recovered from, like the 401 before a client_id retry, says nothing.
     try:

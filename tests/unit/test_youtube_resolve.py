@@ -179,6 +179,21 @@ def test_a_stream_without_a_recording_yet_is_refused(status: str) -> None:
     assert (error.value.kind, error.value.reason) == (ErrorKind.unavailable, "live_stream")
 
 
+def test_an_age_restricted_video_without_its_audio_streams_says_it_is_age_restricted() -> None:
+    # Signed out, YouTube gives some of these videos only as picture and sound together.
+    together = {"format_id": "18", "vcodec": "avc1.42001E", "acodec": "mp4a.40.2"}
+    info = {**recorder.load("topic_upload"), "age_limit": 18, "formats": [together]}
+    with pytest.raises(ScmpError) as error:
+        youtube.resolve_track(link("y9qO_xgE34Q"), ReplayYdl(info))  # type: ignore[arg-type]
+    assert (error.value.kind, error.value.reason) == (ErrorKind.unavailable, "age_restricted")
+
+
+def test_an_age_restricted_video_with_its_audio_streams_resolves() -> None:
+    info = {**recorder.load("topic_upload"), "age_limit": 18}
+    resolved = youtube.resolve_track(link("y9qO_xgE34Q"), ReplayYdl(info))  # type: ignore[arg-type]
+    assert resolved.source.formats
+
+
 def test_a_rental_film_whose_trailer_comes_back_is_refused_as_paid(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

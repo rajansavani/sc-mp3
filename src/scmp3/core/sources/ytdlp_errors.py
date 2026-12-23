@@ -5,6 +5,7 @@ This covers extracting and downloading, so it also tells disk and connection fai
 
 from __future__ import annotations
 
+import gc
 import http.client
 import re
 import socket
@@ -89,6 +90,9 @@ NETWORK_ERRORS: tuple[type[BaseException], ...] = (
 
 # How yt-dlp writes a status when no HTTPError object is attached.
 _STATUS_IN_MESSAGE = re.compile(r"HTTP Error (\d{3})")
+# How yt-dlp starts the message for a transfer that broke, whatever broke it. It attaches no cause,
+# and the rest is the reason in the words of urllib3, curl or Windows.
+_BROKEN_TRANSFER = "[download] got error: "
 # Causes are followed this deep at most, in case an exception chain loops.
 _MAX_CHAIN = 10
 
@@ -136,9 +140,37 @@ def error_kind(error: BaseException) -> ErrorKind:
         found = _STATUS_IN_MESSAGE.search(str(item))
         if found:
             return status_kind(int(found[1]))
+    # After the statuses, since a server's refusal can come in the same message.
+    if any(_BROKEN_TRANSFER in str(item).lower() for item in chain):
+        return ErrorKind.offline
     if any(_is_yt_dlp_error(item) for item in chain):
         return ErrorKind.engine_outdated
     return ErrorKind.internal
+
+
+def release_files(error: BaseException) -> None:
+    """Close the files yt-dlp left open when it failed, by dropping every traceback of the error.
+
+    A traceback keeps yt-dlp's functions alive, and they keep the files open. On Windows an open
+    file can't be deleted.
+    """
+    seen: set[int] = set()
+    pending: list[BaseException] = [error]
+    while pending:
+        item = pending.pop()
+        if id(item) in seen:
+            continue
+        seen.add(id(item))
+        pending.extend(_causes(item, follow_context=False))
+        # Even a context that's hidden from reports keeps its traceback.
+        if item.__context__ is not None:
+            pending.append(item.__context__)
+        item.__traceback__ = None
+        exc_info = getattr(item, "exc_info", None)
+        if isinstance(exc_info, tuple):
+            item.exc_info = (*exc_info[:2], None)  # type: ignore[attr-defined]
+    # yt-dlp's objects point at each other, so its files close only when they're collected.
+    gc.collect()
 
 
 def is_unauthorized(error: BaseException) -> bool:
