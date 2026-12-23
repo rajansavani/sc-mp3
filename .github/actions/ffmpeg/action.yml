@@ -1,0 +1,66 @@
+name: Set up ffmpeg
+description: Puts a pinned ffmpeg on PATH. Run it after uv sync.
+
+inputs:
+  build:
+    description: >-
+      "full" has lavfi and every encoder, which the unit tests make their audio with. "release" is
+      the smaller build that sc-mp3's Windows and Mac releases bundle.
+    default: full
+
+runs:
+  using: composite
+  steps:
+    # Both builds are checked against a SHA-256 kept in the repo. apt and Chocolatey had outages
+    # that failed the nightly canary.
+    - name: Download ffmpeg
+      shell: bash
+      env:
+        BUILD: ${{ inputs.build }}
+      run: |
+        # A download that fails runs again after a pause. uv and fetch_binaries.py both give up on
+        # a stalled one within a minute.
+        retry() {
+          for attempt in 1 2 3; do
+            if "$@"; then
+              return 0
+            fi
+            echo "The ffmpeg download failed on attempt ${attempt} of 3."
+            if [ "$attempt" -lt 3 ]; then
+              sleep 30
+            fi
+          done
+          return 1
+        }
+
+        download="$RUNNER_TEMP/ffmpeg-download"
+        name=ffmpeg
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          name=ffmpeg.exe
+        fi
+        case "$BUILD" in
+          full)
+            retry uv pip install --no-deps --only-binary :all: --require-hashes --target "$download" -r "$GITHUB_ACTION_PATH/requirements.txt"
+            # The wheel names its program after the system and version.
+            found=$(find "$download" -type f -path "*/binaries/ffmpeg-*")
+            ;;
+          release)
+            retry uv run --locked python packaging/fetch_binaries.py --bin-dir "$download"
+            found=$(find "$download" -type f -name "$name")
+            ;;
+          *)
+            echo "::error::Unknown ffmpeg build: $BUILD. Use full or release."
+            exit 1
+            ;;
+        esac
+        mkdir -p "$RUNNER_TEMP/ffmpeg"
+        cp "$found" "$RUNNER_TEMP/ffmpeg/$name"
+        chmod +x "$RUNNER_TEMP/ffmpeg/$name"
+        echo "$RUNNER_TEMP/ffmpeg" >> "$GITHUB_PATH"
+
+    # The tests skip without ffmpeg on PATH, and a run of skips would pass.
+    - name: Check that ffmpeg is on PATH
+      shell: bash
+      run: |
+        command -v ffmpeg
+        ffmpeg -version

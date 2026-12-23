@@ -1,5 +1,6 @@
 """Live checks of `scmp3 get --yes` on public SoundCloud tracks. Run with `pytest -m network`."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -50,8 +51,11 @@ def test_get_saves_a_public_track_with_its_tags_and_cover(
     ffmpeg_exe: Path,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
+    skip_if_runner_is_blocked: Callable[[], None],
 ) -> None:
-    assert cli.main(["get", "--yes", "--out", str(tmp_path), url]) == cli_output.EXIT_OK
+    exit_code = cli.main(["get", "--yes", "--out", str(tmp_path), url])
+    skip_if_runner_is_blocked()
+    assert exit_code == cli_output.EXIT_OK
     saved = tmp_path / folder / name
     assert capsys.readouterr().out == f"{saved}\n"
     audio = MP3(saved)
@@ -67,9 +71,17 @@ def test_get_saves_a_public_track_with_its_tags_and_cover(
 
 @pytest.mark.parametrize(("url", "kind"), REFUSED)
 def test_get_refuses_a_track_it_cant_save_and_leaves_no_file(
-    url: str, kind: ErrorKind, ffmpeg_exe: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    url: str,
+    kind: ErrorKind,
+    ffmpeg_exe: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    skip_if_runner_is_blocked: Callable[[], None],
 ) -> None:
     out = tmp_path / "library"
-    assert cli.main(["get", "--yes", "--out", str(out), url]) == cli_output.EXIT_ERROR
+    exit_code = cli.main(["get", "--yes", "--out", str(out), url])
+    # Both are label tracks, which their labels block in some countries.
+    skip_if_runner_is_blocked()
+    assert exit_code == cli_output.EXIT_ERROR
     assert cli_output.ERROR_MESSAGES[kind] in capsys.readouterr().err
     assert not out.exists()

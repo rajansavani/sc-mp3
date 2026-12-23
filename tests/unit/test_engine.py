@@ -538,12 +538,17 @@ def test_matching_youtube_scripts_need_nothing_from_github(
         assert ydl.params["remote_components"] == set()
 
 
-@pytest.mark.parametrize("version", ["0.7.0", "1.8.0", "0.9.0"])
+# Worked out from the version yt-dlp asks for, so a yt-dlp update can't make one of these match.
+WANTED_MAJOR, WANTED_MINOR = map(int, vendor.VERSION.split(".")[:2])
+OTHER_MINOR = f"{WANTED_MAJOR}.{WANTED_MINOR + 1}.0"
+OTHER_MAJOR = f"{WANTED_MAJOR + 1}.{WANTED_MINOR}.0"
+
+
+@pytest.mark.parametrize("version", [OTHER_MINOR, OTHER_MAJOR], ids=["minor", "major"])
 def test_mismatched_youtube_scripts_may_come_from_github(
     fake_ffmpeg: Path, ejs_version: Callable[[str], None], version: str
 ) -> None:
     ejs_version(version)
-    assert vendor.VERSION.startswith("0.8.")
     assert engine.needs_remote_ejs() is True
     with engine.make_ydl() as ydl:
         assert ydl.params["remote_components"] == {"ejs:github"}
@@ -552,7 +557,7 @@ def test_mismatched_youtube_scripts_may_come_from_github(
 def test_the_guard_can_be_overridden_like_any_option(
     fake_ffmpeg: Path, ejs_version: Callable[[str], None]
 ) -> None:
-    ejs_version("0.7.0")
+    ejs_version(OTHER_MINOR)
     with engine.make_ydl(extra={"remote_components": []}) as ydl:
         assert ydl.params["remote_components"] == set()
 

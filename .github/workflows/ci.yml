@@ -15,7 +15,8 @@ jobs:
       # Let every platform finish, so one failure doesn't hide another.
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-latest]
+        # Not macos-latest, whose jobs GitHub cancelled three days running for lack of a runner.
+        os: [ubuntu-24.04, windows-2025, macos-26]
     steps:
       - uses: actions/checkout@v7
 
@@ -25,19 +26,12 @@ jobs:
           # Match the dev machine's uv, since setup-uv would otherwise pick the newest one that fits required-version.
           version: "0.8.22"
 
-      - name: Install ffmpeg (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-
-      - name: Install ffmpeg (Windows)
-        if: runner.os == 'Windows'
-        run: choco install ffmpeg -y --no-progress
-
-      - name: Install ffmpeg (macOS)
-        if: runner.os == 'macOS'
-        run: brew install ffmpeg
-
       - run: uv sync --locked
+
+      - name: Set up ffmpeg
+        timeout-minutes: 10
+        uses: ./.github/actions/ffmpeg
+
       - run: uv run ruff check
       - run: uv run ruff format --check
       - run: uv run pytest

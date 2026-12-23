@@ -9,9 +9,14 @@ on:
 permissions:
   contents: read
 
-# Two runs at once would both try to open the same pull request.
+env:
+  # How a run finds the issues that earlier runs opened.
+  ISSUE_LABEL: engine-bump
+
+# Two runs at once would both try to open the same pull request. Only main's runs open one, so runs
+# on other branches don't wait for each other.
 concurrency:
-  group: engine-bump
+  group: engine-bump-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -21,11 +26,13 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      # To find the pull requests earlier runs opened.
+      # To find the pull requests and issues earlier runs opened.
       pull-requests: read
+      issues: read
     outputs:
       version: ${{ steps.bump.outputs.version }}
       branch: ${{ steps.bump.outputs.branch }}
+      issue_title: ${{ steps.bump.outputs.issue_title }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -62,15 +69,44 @@ jobs:
             echo "yt-dlp $after already has pull request #$earlier." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          # A version that failed its tests has an open issue, so it isn't tested and reported daily.
+          export ISSUE_TITLE="yt-dlp $after fails sc-mp3's tests"
+          issue=$(gh issue list --label "$ISSUE_LABEL" --state open --app github-actions --limit 100 --json number,title --jq '[.[] | select(.title == env.ISSUE_TITLE)][0].number // empty')
+          if [ -n "$issue" ]; then
+            echo "yt-dlp $after failed sc-mp3's tests in an earlier run, and #$issue is still open about it, so this run didn't test it again. Close the issue to have the next run test it." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           echo "yt-dlp $after is out. The lock file has $before." >> "$GITHUB_STEP_SUMMARY"
           echo "version=$after" >> "$GITHUB_OUTPUT"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "issue_title=$ISSUE_TITLE" >> "$GITHUB_OUTPUT"
+
+      # The later jobs use these files, so the tests run on what the pull request commits.
+      - name: Update the third-party notices
+        if: steps.bump.outputs.version
+        run: |
+          git show HEAD:uv.lock > "$RUNNER_TEMP/before.lock"
+          mkdir "$RUNNER_TEMP/bump"
+          python3 packaging/update_notices.py "$RUNNER_TEMP/before.lock" uv.lock > "$RUNNER_TEMP/bump/changes.md"
+          cp uv.lock THIRD_PARTY_NOTICES.md "$RUNNER_TEMP/bump/"
+          {
+            echo
+            echo "Changed packages:"
+            echo
+            cat "$RUNNER_TEMP/bump/changes.md"
+            echo
+            echo "Changed notices:"
+            echo
+            echo '```diff'
+            git diff --unified=0 THIRD_PARTY_NOTICES.md
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
         if: steps.bump.outputs.version
         with:
-          name: uv-lock
-          path: uv.lock
+          name: bump
+          path: ${{ runner.temp }}/bump
           if-no-files-found: error
 
   test:
@@ -83,7 +119,9 @@ jobs:
       # Let every platform finish, so one failure doesn't hide another.
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-latest]
+        # No Mac, since GitHub can run short of them for days, which failed this run each day. CI
+        # tests on a Mac once the update is on main.
+        os: [ubuntu-24.04, windows-2025]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -91,12 +129,12 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: uv-lock
+          name: bump
           path: ${{ runner.temp }}/bump
 
-      - name: Use the upgraded lock file
+      - name: Use the upgraded lock file and its notices
         shell: bash
-        run: cp "$RUNNER_TEMP/bump/uv.lock" uv.lock
+        run: cp "$RUNNER_TEMP/bump/uv.lock" "$RUNNER_TEMP/bump/THIRD_PARTY_NOTICES.md" .
 
       # setup-uv only publishes exact version tags.
       - uses: astral-sh/setup-uv@v10.3.0
@@ -104,22 +142,77 @@ jobs:
           # Match the dev machine's uv, since setup-uv would otherwise pick the newest one that fits required-version.
           version: "0.8.22"
 
-      - name: Install ffmpeg (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-
-      - name: Install ffmpeg (Windows)
-        if: runner.os == 'Windows'
-        run: choco install ffmpeg -y --no-progress
-
-      - name: Install ffmpeg (macOS)
-        if: runner.os == 'macOS'
-        run: brew install ffmpeg
-
       - run: uv sync --locked
+
+      - name: Set up ffmpeg
+        timeout-minutes: 10
+        uses: ./.github/actions/ffmpeg
+
       - run: uv run ruff check
       - run: uv run ruff format --check
-      - run: uv run pytest
+
+      # The report job finds this step by its name, so keep the two in step. The step's own timeout
+      # makes a hung test a failure, where the job's would only cancel it.
+      - name: Run the unit tests
+        run: uv run pytest
+        timeout-minutes: 15
+
+  report:
+    name: Open an issue for a version that fails
+    needs: [check, test]
+    # A runner that never starts counts as cancelled, so that gets a line in the summary too.
+    if: ${{ !cancelled() && (needs.test.result == 'failure' || needs.test.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      # Reading the run's jobs needs actions; the issue and its label need issues.
+      actions: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.check.outputs.version }}
+      TITLE: ${{ needs.check.outputs.issue_title }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      # A download that failed, or a runner that never started, says nothing about yt-dlp, so
+      # only failed unit tests get an issue, which stops later runs from testing the version.
+      - name: Write the issue text
+        id: text
+        run: |
+          failed=$(gh run view "$GITHUB_RUN_ID" --json jobs --jq '.jobs[] | select(any(.steps[]?; .name == "Run the unit tests" and .conclusion == "failure")) | "- " + .name')
+          if [ -z "$failed" ]; then
+            echo "No unit test failed, so this run says nothing about yt-dlp $VERSION. It opened no issue, and the next run tests the version again." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          cat > "$RUNNER_TEMP/body.md" <<EOF
+          The unit tests failed with yt-dlp $VERSION in $RUN_URL:
+
+          $failed
+
+          The run's log names the failing tests. Either yt-dlp changed something that sc-mp3 has to follow, or a test only fits the version before.
+
+          The Engine bump workflow doesn't test this version again while this issue is open. Once a fix is on main, close the issue, and the next run tests it. A newer yt-dlp is tested either way, and its pull request closes this issue.
+          EOF
+          echo "failed=true" >> "$GITHUB_OUTPUT"
+
+      # Only main posts the issue, so a test run on another branch shows the text here instead.
+      - name: Show the issue text instead of posting it
+        if: steps.text.outputs.failed && github.ref != 'refs/heads/main'
+        run: |
+          {
+            echo "This run isn't on main, so it posted nothing. On main it opens the issue \"$TITLE\" with this body:"
+            echo
+            cat "$RUNNER_TEMP/body.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open the issue
+        if: steps.text.outputs.failed && github.ref == 'refs/heads/main'
+        run: |
+          # --force lets the label exist already.
+          gh label create "$ISSUE_LABEL" --color FBCA04 --description "A yt-dlp version that fails sc-mp3's tests" --force
+          url=$(gh issue create --title "$TITLE" --label "$ISSUE_LABEL" --body-file "$RUNNER_TEMP/body.md")
+          echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
 
   pull-request:
     name: Open the pull request
@@ -131,55 +224,40 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      # To close the issues about versions that failed.
+      issues: write
     steps:
       # This job pushes the branch, so checkout keeps the token.
       - uses: actions/checkout@v7
 
       - uses: actions/download-artifact@v8
         with:
-          name: uv-lock
+          name: bump
           path: ${{ runner.temp }}/bump
 
-      - name: Commit the lock file and open the pull request
+      - name: Commit the update and open the pull request
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.check.outputs.version }}
           BRANCH: ${{ needs.check.outputs.branch }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          cp "$RUNNER_TEMP/bump/uv.lock" uv.lock
-          git show HEAD:uv.lock > "$RUNNER_TEMP/before.lock"
-          changes=$(python3 - "$RUNNER_TEMP/before.lock" uv.lock <<'EOF'
-          import sys
-          import tomllib
-
-          def versions(path):
-              found = {}
-              with open(path, "rb") as file:
-                  for package in tomllib.load(file)["package"]:
-                      found.setdefault(package["name"], set()).add(package.get("version", "?"))
-              return {name: ", ".join(sorted(numbers)) for name, numbers in found.items()}
-
-          before, after = (versions(path) for path in sys.argv[1:])
-          for name in sorted(before.keys() | after.keys()):
-              if before.get(name) != after.get(name):
-                  print(f"- {name}: {before.get(name, 'none')} to {after.get(name, 'none')}")
-          EOF
-          )
+          cp "$RUNNER_TEMP/bump/uv.lock" "$RUNNER_TEMP/bump/THIRD_PARTY_NOTICES.md" .
+          changes=$(cat "$RUNNER_TEMP/bump/changes.md")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # yt-dlp's tags pad the month and day, as in 2026.08.19, and the lock file doesn't.
           tag=$(echo "$VERSION" | awk -F. '{ printf "%s.%02d.%02d", $1, $2, $3; for (i = 4; i <= NF; i++) printf ".%s", $i }')
           git switch -c "$BRANCH"
-          git add uv.lock
+          git add uv.lock THIRD_PARTY_NOTICES.md
           git commit -m "Update yt-dlp to $VERSION"
           # The branch can be left over from a run whose pull request didn't open, so it's replaced.
           git push --force origin "$BRANCH"
-          body="Updates yt-dlp to $VERSION in uv.lock. Changed packages:
+          body="Updates yt-dlp to $VERSION in uv.lock, and the versions in THIRD_PARTY_NOTICES.md. Changed packages:
 
           ${changes}
 
-          ruff and pytest passed on Ubuntu, Windows and macOS in ${RUN_URL}. Pull requests opened by GitHub Actions don't start the CI workflow, so that run is this pull request's check.
+          ruff and pytest passed on Ubuntu and Windows in ${RUN_URL}. Pull requests opened by GitHub Actions don't start the CI workflow, so that run is this pull request's check. CI tests it on a Mac too, after you merge.
 
           yt-dlp's release notes: https://github.com/yt-dlp/yt-dlp/releases/tag/${tag}
 
@@ -196,4 +274,12 @@ jobs:
           for number in $older; do
             gh pr close "$number" --delete-branch --comment "yt-dlp $VERSION is out, so $url replaces this pull request."
             echo "Closed #$number, which $url replaces." >> "$GITHUB_STEP_SUMMARY"
+          done
+
+          # This version passed, so an issue about one that failed is settled. Only issues this
+          # workflow opened count, so a person's issue with the label stays open.
+          issues=$(gh issue list --label "$ISSUE_LABEL" --state open --app github-actions --limit 100 --json number --jq '.[].number')
+          for number in $issues; do
+            gh issue close "$number" --comment "yt-dlp $VERSION passed sc-mp3's tests, and $url updates to it. Closing this issue."
+            echo "Closed issue #$number." >> "$GITHUB_STEP_SUMMARY"
           done

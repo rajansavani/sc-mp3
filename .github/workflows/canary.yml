@@ -9,9 +9,10 @@ on:
 permissions:
   contents: read
 
-# Two runs failing at once could each find no open issue and open one apiece.
+# Two runs failing at once could each find no open issue and open one apiece. Only main's runs
+# touch the issue, so runs on other branches don't wait for each other.
 concurrency:
-  group: canary
+  group: canary-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -39,25 +40,6 @@ jobs:
           # Match the dev machine's uv, since setup-uv would otherwise pick the newest one that fits required-version.
           version: "0.8.22"
 
-      # apt tries each download again, and drops a mirror that stalls for a minute, so one slow
-      # mirror doesn't use up the step's time (the 2026-11-06 failure).
-      - name: Install ffmpeg (Linux)
-        if: runner.os == 'Linux'
-        timeout-minutes: 10
-        run: |
-          apt_options=(-o Acquire::Retries=5 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60)
-          sudo apt-get "${apt_options[@]}" update
-          sudo apt-get "${apt_options[@]}" install -y ffmpeg
-
-      - name: Install ffmpeg (Windows)
-        if: runner.os == 'Windows'
-        timeout-minutes: 10
-        run: choco install ffmpeg -y --no-progress
-
-      # The tests skip without ffmpeg on PATH, and a run of skips would pass.
-      - name: Check that ffmpeg is on PATH
-        run: ffmpeg -version
-
       # The deno extra brings the Deno that YouTube links need. uv tries each download 3 times
       # itself, and a sync that still fails runs again after a pause (the 2026-11-08 failure,
       # when Python's download failed).
@@ -76,8 +58,16 @@ jobs:
           done
           exit 1
 
+      # Windows runs the ffmpeg that sc-mp3 ships there. On Linux, sc-mp3 uses the system's own.
+      - name: Set up ffmpeg
+        timeout-minutes: 10
+        uses: ./.github/actions/ffmpeg
+        with:
+          build: ${{ runner.os == 'Windows' && 'release' || 'full' }}
+
       # The issue text tells this step from the setup steps by its name, so keep the two in step.
       # -rfEs lists the reason for each skip, such as YouTube's bot check, next to the failures.
+      # tests/network/conftest.py decides which blocks a runner may skip.
       # The JUnit report holds the same, for the closing comment.
       - name: Run the network tests
         run: uv run --locked --extra deno pytest -m network -v -rfEs --junitxml="${{ runner.temp }}/network-${{ matrix.os }}.xml"
@@ -129,7 +119,7 @@ jobs:
           )
           SETUP = (
               "Setup failed before the network tests ran, so a runner whose setup failed checked nothing about SoundCloud or YouTube. "
-              "It's usually a download on the runner, such as ffmpeg from apt or Python from uv. Run the workflow again from the Actions tab, or wait for the next night's run."
+              "It's usually a download on the runner, such as ffmpeg or Python. Run the workflow again from the Actions tab, or wait for the next night's run."
           )
           UNKNOWN = "A job failed without a failed step, as when its runner stops. The run's log says why."
           AFTER = "Only a step after the network tests failed, such as the upload of the test report. The run's log says why."

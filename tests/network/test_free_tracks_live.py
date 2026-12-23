@@ -1,11 +1,11 @@
 """Live checks of `scmp3 get --yes` on freely licensed links. The nightly canary runs these.
 
 Run with `pytest -m network`. YouTube needs Deno, so run `uv sync --locked --extra deno` first.
-On GitHub's runners, YouTube's bot check skips the YouTube test. Anywhere else it fails it.
+conftest.py skips a link that GitHub's runner is blocked from. Anywhere else a block fails its test.
 """
 
 import io
-import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -15,18 +15,12 @@ from mutagen.mp3 import MP3
 from PIL import Image
 
 from scmp3 import cli, cli_output
-from scmp3.core.errors import ErrorKind
 from scmp3.core.sources.deno import find_deno
 
 pytestmark = pytest.mark.network
 
 # SoundCloud once served only 100x100 artwork for two months, so a smaller cover is a failure.
 MIN_COVER_SIDE = 500
-# YouTube bot-checks datacenter IPs like the runners', and sc-mp3 sends no cookies to get past it.
-RUNNER_BOT_CHECK = (
-    "YouTube asked GitHub's runner to prove it isn't a bot. "
-    "The YouTube check runs only on a home connection."
-)
 
 
 @dataclass(frozen=True)
@@ -97,20 +91,29 @@ def deno() -> None:
 
 @pytest.mark.parametrize("track", SOUNDCLOUD_TRACKS, ids=lambda track: track.source_id)
 def test_a_free_soundcloud_track_saves_with_its_tags_length_and_cover(
-    track: FreeTrack, ffmpeg_exe: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    track: FreeTrack,
+    ffmpeg_exe: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    skip_if_runner_is_blocked: Callable[[], None],
 ) -> None:
-    check_saved(track, save(track.url, tmp_path, capsys), tmp_path)
+    exit_code = get(track.url, tmp_path)
+    skip_if_runner_is_blocked()
+    assert exit_code == cli_output.EXIT_OK
+    check_saved(track, saved_file(capsys), tmp_path)
 
 
 def test_a_free_youtube_video_saves_with_its_tags_length_and_cover(
-    deno: None, ffmpeg_exe: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    deno: None,
+    ffmpeg_exe: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    skip_if_runner_is_blocked: Callable[[], None],
 ) -> None:
     exit_code = get(YOUTUBE_VIDEO.url, tmp_path)
-    output = capsys.readouterr()
-    if exit_code == cli_output.EXIT_ERROR and on_github_runner() and is_bot_check(output.err):
-        skip_with_summary(RUNNER_BOT_CHECK)
+    skip_if_runner_is_blocked()
     assert exit_code == cli_output.EXIT_OK
-    check_saved(YOUTUBE_VIDEO, Path(output.out.strip()), tmp_path)
+    check_saved(YOUTUBE_VIDEO, saved_file(capsys), tmp_path)
 
 
 def get(url: str, library: Path) -> int:
@@ -118,30 +121,10 @@ def get(url: str, library: Path) -> int:
     return cli.main(["get", "--yes", "--out", str(library), url])
 
 
-def save(url: str, library: Path, capsys: pytest.CaptureFixture[str]) -> Path:
-    """Run `scmp3 get --yes` on one link and return the file it saved."""
-    assert get(url, library) == cli_output.EXIT_OK
+def saved_file(capsys: pytest.CaptureFixture[str]) -> Path:
+    """The file `scmp3 get` said it saved."""
     # Progress goes to stderr, so stdout holds only the saved file's path.
     return Path(capsys.readouterr().out.strip())
-
-
-def on_github_runner() -> bool:
-    """Whether this runs on GitHub Actions, which sets GITHUB_ACTIONS on every runner."""
-    return os.environ.get("GITHUB_ACTIONS") == "true"
-
-
-def is_bot_check(stderr: str) -> bool:
-    """Whether `scmp3 get` failed because YouTube asked it to prove it isn't a bot."""
-    return cli_output.ERROR_MESSAGES[ErrorKind.bot_check] in stderr
-
-
-def skip_with_summary(reason: str) -> None:
-    """Skip the test, and write the reason in the GitHub job summary too."""
-    summary = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary:
-        with open(summary, "a", encoding="utf-8") as file:
-            file.write(f"Skipped the YouTube test. {reason}\n")
-    pytest.skip(reason)
 
 
 def check_saved(track: FreeTrack, saved: Path, library: Path) -> None:
