@@ -3,6 +3,11 @@ name: CI
 on:
   push:
   pull_request:
+    # The engine bump's pull requests change only these files, and its own run has tested them.
+    # GitHub holds CI back on a bot's pull request, and calls the held run failed once it's merged.
+    paths-ignore:
+      - uv.lock
+      - THIRD_PARTY_NOTICES.md
 
 permissions:
   contents: read
@@ -15,8 +20,9 @@ jobs:
       # Let every platform finish, so one failure doesn't hide another.
       fail-fast: false
       matrix:
-        # Not macos-latest, whose jobs GitHub cancelled three days running for lack of a runner.
-        os: [ubuntu-24.04, windows-2025, macos-26]
+        # An Intel Mac, since GitHub can run short of Apple silicon ones for days, and a job that
+        # gets none fails. release.yml builds and tests the app on both.
+        os: [ubuntu-24.04, windows-2025, macos-15-intel]
     steps:
       - uses: actions/checkout@v7
 
