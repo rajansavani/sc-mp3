@@ -13,6 +13,7 @@ from typing import Any, Protocol
 from scmp3.app import instance, toolkit_screens, webview_data, window_memory, window_place
 from scmp3.app.bridge import Api
 from scmp3.app.closing import close_guard
+from scmp3.app.cocoa_quit import once, when_macos_quits
 from scmp3.app.context import AppContext
 from scmp3.app.drops import FileDrops
 from scmp3.app.events import EventBus
@@ -26,6 +27,7 @@ from scmp3.app.page_loading import (
     start_page_server,
 )
 from scmp3.app.webview_data import EarlyDeleteFilter
+from scmp3.app.window_memory import WindowMemory
 from scmp3.app.window_place import ScreenOrigin, WindowPlace
 from scmp3.core.engine_start import EngineStart, log_start
 from scmp3.core.log import setup_logging
@@ -258,7 +260,10 @@ def run_window(paths: Sequence[str] = (), engine_start: EngineStart | None = Non
         if memory is not None:
             memory.attach(window)
 
+    finish = once(lambda: shut_down(context, memory))
     try:
+        # Command-Q on a Mac ends the process before the finally below is reached.
+        when_macos_quits(finish)
         api = Api(context)
         return open_window(
             webview,
@@ -274,10 +279,15 @@ def run_window(paths: Sequence[str] = (), engine_start: EngineStart | None = Non
             gui=gui,
         )
     finally:
-        if memory is not None:
-            memory.keep()
-        # Windows doesn't end child processes with their parent, so a sign-in's browser is stopped.
-        context.account.shut_down()
-        context.updates.stop()
-        context.jobs.shut_down()
-        webview_data.remove_data_folder(webview_data.data_folder())
+        finish()
+
+
+def shut_down(context: AppContext, memory: WindowMemory | None) -> None:
+    """Stop this copy's work once its window has closed."""
+    if memory is not None:
+        memory.keep()
+    # Windows doesn't end child processes with their parent, so a sign-in's browser is stopped.
+    context.account.shut_down()
+    context.updates.stop()
+    context.jobs.shut_down()
+    webview_data.remove_data_folder(webview_data.data_folder())
