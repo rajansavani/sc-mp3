@@ -38,7 +38,7 @@ The steps are for Windows. On macOS, read Cmd for Ctrl and Finder for Explorer.
    - You should see: the arrow keys move the choice between the cards, and "In the artist field" is picked again.
 5. Select Next.
    - You should see: "SoundCloud account (optional)", with the table of what signing in gets you, and Skip for now.
-6. Select Skip for now. Section 14 covers signing in.
+6. Select Skip for now. Section 16 covers signing in.
    - You should see: "Add the folder to Spotify", with three numbered steps that name your folder.
 7. Select Open Spotify.
    - You should see: the Spotify app opens or comes to the front.
@@ -236,6 +236,7 @@ Use copies of two songs you have, one MP3 and one M4A, in a folder of their own 
    - You should see: "Another program changed this file since sc-mp3 read it, so it wasn't overwritten." The other editor's title is still in the file. Select Reload the file, and the editor shows what's in the file now.
 10. Select the MP3 while its save is failing, as in step 6.
    - You should see: the fields, cleanups and cover can't be changed until it's saved or removed.
+
 ## 14. Spotify on the desktop
 
 1. In Spotify, open Settings, turn on Show Local Files, choose Add a source and pick the library folder.

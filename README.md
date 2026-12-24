@@ -34,7 +34,7 @@ sc-mp3 isn't notarized by Apple, so macOS stops it the first time. On macOS 15 a
 2. Open System Settings, then Privacy & Security. Scroll down to Security, where it says "sc-mp3" was blocked. Select Open Anyway. The button stays there for about an hour after you tried to open sc-mp3.
 3. macOS asks you to confirm with Open Anyway, and for your password or Touch ID. Answer both.
 
-On macOS 12 to 14, Control-click sc-mp3 in Applications, choose Open, then select Open in the message. On macOS 15 and later, Control-click and Open no longer gets past the check.
+On macOS 12 to 14, Control-click sc-mp3 in Applications, choose Open, then select Open in the message.
 
 After that, sc-mp3 opens like any other app.
 
@@ -92,11 +92,7 @@ If your shell says `scmp3` isn't found, run `uv tool update-shell` and open a ne
 
 To update, run `uv tool upgrade sc-mp3`. To remove sc-mp3, run `scmp3 app-menu --remove` and then `uv tool uninstall sc-mp3`. Your songs and settings stay.
 
-If ffmpeg is missing, sc-mp3 says so before it downloads a track, with the command to install it:
-
-- Ubuntu and Debian: `sudo apt install ffmpeg`
-- Fedora: `sudo dnf install ffmpeg-free`
-- Arch: `sudo pacman -S ffmpeg`
+If ffmpeg is missing, sc-mp3 says so before it downloads a track, with the command to install it.
 
 ### GTK instead of Qt
 
@@ -132,20 +128,27 @@ Setup has four steps:
 
 1. Where your songs go. The default is Music › sc-mp3, and each artist gets a folder inside it.
 2. How titles look. Pick where featured artists go. You can change this later.
-3. SoundCloud account, optional. Signing in gets you the artist's original file when they allow downloads, and AAC 256 kbps with Go+. Select Sign in to SoundCloud. On Windows, select Continue in your browser. SoundCloud's sign-in page opens in a new window of your default browser when it's Edge, Brave, Chrome, Vivaldi or Chromium, and in Edge otherwise. Sign in there with Google, Apple or your email, and the window closes by itself. It has a profile of its own, which sc-mp3 keeps so Google remembers you next time, and deletes when you sign out. To use another of those browsers, pick it in Settings › SoundCloud account. On macOS and Linux, and as a backup on Windows, the dialog shows how to copy the sign-in from a browser yourself. You can also select Skip for now and sign in later from the top bar.
+3. SoundCloud account, optional. Signing in gets you the artist's original file when they allow downloads, and AAC 256 kbps with Go+. Select Sign in to SoundCloud. On Windows, select Continue in your browser. SoundCloud's sign-in page opens in a new window of your default browser when it's Edge, Brave, Chrome, Vivaldi or Chromium, and in Edge otherwise. Sign in there with Google, Apple or your email, and the window closes by itself. It has a profile of its own, which sc-mp3 keeps so Google remembers you next time, and deletes when you sign out. To use another of those browsers, pick it in Settings › SoundCloud account. On macOS and Linux, and as a backup on Windows, the dialog shows how to copy the sign-in from a browser yourself. Its steps name Windows keys, so on a Mac press Command-Shift-N instead of Ctrl+Shift+N, and Command-Option-I instead of F12. You can also select Skip for now and sign in later from the top bar.
 4. Add the folder to Spotify. In Spotify on your computer, select your profile picture at the top right, then Settings. Under Your Library, turn on Show Local Files. Choose Add a source and pick the sc-mp3 folder. Your songs appear under Local Files in Your Library. Then select Finish in sc-mp3.
+
+sc-mp3 checks GitHub once a day, and tells you when a new version is out. yt-dlp, the part that reads SoundCloud and YouTube, updates by itself. You can turn off either one in Settings › Engine and updates.
 
 ## Save a song
 
 Copy a SoundCloud, YouTube or YouTube Music link, then press Ctrl+V in the sc-mp3 window (Command-V on a Mac), or paste it into the box at the top and select Add. sc-mp3 suggests a title, artist and cover. Fix anything that's wrong, then select Save to library or press Enter.
 
-You can paste several links at once, then select Save all. Your first YouTube link asks to add YouTube support, about 40 MB, downloaded once. Select Download it.
+The suggestion comes from the uploader's own title. "Kaia - Paper Moon (feat. Lou V) [prod. Hazy] FREE DL" becomes Paper Moon by Kaia, featuring Lou V, whoever uploaded it. Each cleanup is listed under the fields, and a click undoes it. You can also move, add and remove artists yourself.
 
-A SoundCloud album or playlist link becomes one item in the queue, with a row for each track. A set that SoundCloud marks as an album, EP or single saves as an album, with one cover, the album name and track numbers. Other sets, such as playlists, save as separate songs. You can switch between the two, leave tracks out, and fix titles and artists in the table before you save.
+Songs save as MP3 320 kbps, with the tags, the cover and the source link in the file. A song that comes as an MP3 is copied as it is. Settings › Audio and cover art has other formats, but Spotify on phones plays only MP3.
+
+You can paste several links at once, then select Save all. Or go through them one at a time: Enter saves a song and opens the next. Your first YouTube link asks to add YouTube support, about 40 MB, downloaded once. Select Download it.
+
+A SoundCloud album or playlist link becomes one item in the queue, with a row for each track. A set that SoundCloud marks as an album, EP or single saves as an album, with one cover, the album name and track numbers. Other sets, such as playlists, save as separate songs. You can switch between the two, leave tracks out, and fix titles and artists in the table before you save. YouTube playlists can't be saved yet.
 
 ## Fix the tags of songs you already have
 
-Drop MP3 or M4A files on the sc-mp3 window, or select Open audio files when the queue is empty. The same editor opens with the file's own title, artist and cover, cleaned up the same way, and nothing is downloaded. Select Save changes to the file, and sc-mp3 writes the new tags into it where it is. If you change the title, artist or album of a song that's in a Spotify playlist, Spotify treats it as a different song, so add it to the playlist again. If Spotify keeps showing the old tags, see the next sections.
+Drop MP3 or M4A files on the sc-mp3 window, or select Open audio files when the queue is empty. The same editor opens with the file's own title, artist and cover, cleaned up the same way, and nothing is downloaded. Select Save changes to the file, and sc-mp3 writes the new tags into it where it is. If you change the title, artist or album of a song that's in a Spotify playlist, Spotify treats it as a different song, so add it to the playlist again. If Spotify keeps showing the old tags, see [Spotify isn't showing my changes](#spotify-isnt-showing-my-changes).
+
 ## Songs on your phone
 
 Spotify on a phone plays MP3 files stored on the phone itself. You don't need Premium.
@@ -175,8 +178,16 @@ You need [uv](https://docs.astral.sh/uv/). It downloads Python 3.13 if you don't
 
 ```
 uv sync
+uv run scmp3 --dev-ui               # the UI in your browser, with sample data
+uv run scmp3                        # the app
+uv run ruff check
+uv run ruff format --check
 uv run pytest
 uv run python packaging/build.py
 ```
 
-Some tests need ffmpeg. They skip when ffmpeg isn't on your PATH. `packaging/build.py` builds the zip for the computer it runs on into `dist/`: the Windows zip on Windows, and on a Mac the zip for that Mac's kind of processor. On a Mac, the build stops if the app would hold your home folder's path, and uv keeps its Python in your home folder. Set `UV_PYTHON_INSTALL_DIR` to a folder outside it, such as `/Users/Shared/uv-python`, before `uv sync`.
+[docs/guides](docs/guides) explains each part of the code: which file to open first, how to add the usual things, and what has gone wrong before.
+
+On Linux, run `uv sync --extra qt`, since the window needs Qt there. On Windows and macOS, `uv run python packaging/fetch_binaries.py` downloads the ffmpeg that saving needs. The app uses the same settings and sign-in as the one you installed. To keep them apart, set `SCMP3_HOME` to an empty folder and `PYTHON_KEYRING_BACKEND` to `keyring.backends.fail.Keyring`.
+
+Some tests need a full ffmpeg on your PATH, and skip without one. `packaging/build.py` builds the zip for the computer it runs on into `dist/`: the Windows zip on Windows, and on a Mac the zip for that Mac's kind of processor. On a Mac, the build stops if the app would hold your home folder's path, and uv keeps its Python in your home folder. Set `UV_PYTHON_INSTALL_DIR` to a folder outside it, such as `/Users/Shared/uv-python`, before `uv sync`.
