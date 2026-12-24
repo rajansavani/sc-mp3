@@ -284,7 +284,7 @@ class TestAppPage:
 class TestWindowCheck:
     def test_a_saved_track_ends_the_wait(self) -> None:
         job = {"state": "saved", "output_path": "a.mp3"}
-        assert window.wait_for_job(page_with(None, job), "saved", 5) == job
+        assert window.wait_for_job(page_with(None, job), TRACK, "saved") == job
 
     @pytest.mark.parametrize(
         ("kind", "error"),
@@ -295,7 +295,7 @@ class TestWindowCheck:
     ) -> None:
         job = {"state": "error", "error": {"kind": kind}}
         with pytest.raises(checks.CheckFailed, match=kind) as caught:
-            window.wait_for_job(page_with(job), "saved", 5)
+            window.wait_for_job(page_with(job), TRACK, "saved")
         assert type(caught.value) is error
 
     def test_setup_that_stops_at_a_step_says_which(self) -> None:

@@ -19,6 +19,7 @@ from typing import Any
 # packaging/ is on sys.path when this file runs as a script.
 from app_checks import (
     CONVERTED,
+    COPIED,
     NETWORK_KINDS,
     CheckFailed,
     FreeTrack,
@@ -46,11 +47,14 @@ NEW_TITLE = "A title typed by the release check"
 
 QUEUE_SHOWS = "document.querySelector('.top-bar') !== null"
 SETUP_SHOWS = "document.querySelectorAll('.first-run-step[data-reached]').length === {number}"
-# The one job in the queue as Python sees it, or null while there's none.
-FIRST_JOB = "window.pywebview.api.snapshot().then((state) => state.jobs[0] ?? null)"
-JOB_REACHED = FIRST_JOB + ".then((job) => ['error', {state}].includes(job?.state) ? job : null)"
+# The link's job as Python sees it, once it has reached a state or stopped with an error.
+JOB_REACHED = (
+    "window.pywebview.api.snapshot().then(({{ jobs }}) => jobs.find((job) =>"
+    " job.input === {url} && ['error', {state}].includes(job.state)) ?? null)"
+)
 SAVED_BANNER = "document.querySelector('.saved-message')?.textContent.trim()"
 TITLE_FIELD = "#field-title"
+EDITOR_SHOWS = f"document.querySelector('{TITLE_FIELD}')?.value.startsWith({{title}})"
 
 
 @contextmanager
@@ -104,10 +108,10 @@ def go_through_setup(page: AppPage) -> None:
     page.wait_for("the queue", QUEUE_SHOWS, UI_TIMEOUT)
 
 
-def wait_for_job(page: AppPage, state: str, timeout: float) -> dict[str, Any]:
+def wait_for_job(page: AppPage, track: FreeTrack, state: str) -> dict[str, Any]:
     """Wait until the track reaches a state, or raise with the error it stopped at."""
-    script = JOB_REACHED.format(state=json.dumps(state))
-    job = page.wait_for(f"a track that's {state}", script, timeout)
+    script = JOB_REACHED.format(url=json.dumps(track.url), state=json.dumps(state))
+    job = page.wait_for(f"a track that's {state}", script, TRACK_TIMEOUT)
     if job["state"] != "error":
         return job
     error = job["error"]
@@ -115,33 +119,36 @@ def wait_for_job(page: AppPage, state: str, timeout: float) -> dict[str, Any]:
     raise failure(f"the track stopped with the error {error['kind']}: {error.get('detail')}.")
 
 
-def save_through_window(page: AppPage, track: FreeTrack, results: Path) -> Path:
-    """Paste the track's link, give it a new title, save it, and return the saved file."""
+def paste(page: AppPage, track: FreeTrack) -> None:
+    """Paste the track's link, and check that the editor then shows that track."""
     with step(f"Paste {track.url}"):
         # clip.exe comes with Windows, and puts what it reads on the clipboard.
         subprocess.run(["clip"], input=track.url, text=True, check=True)
         # Out of the link field, which has focus after setup and would wait for Add.
         page.click(".app-queue")
         page.press_ctrl("v", "paste")
-        wait_for_job(page, "needs_review", TRACK_TIMEOUT)
-    with step("Show the editor"):
-        script = f"document.querySelector('{TITLE_FIELD}')?.value"
-        title = page.wait_for("the editor's title", script, UI_TIMEOUT)
-        if not title.startswith(track.title_start):
-            raise CheckFailed(f"its title is {title}, not {track.title_start}.")
-        take_screenshot(results / "editor.png")
+        wait_for_job(page, track, "needs_review")
+    with step("Show it in the editor"):
+        script = EDITOR_SHOWS.format(title=json.dumps(track.title_start))
+        page.wait_for(f"{track.title_start} in the editor", script, UI_TIMEOUT)
+
+
+def save_through_window(page: AppPage, track: FreeTrack, results: Path) -> Path:
+    """Paste the track's link, give it a new title, save it, and return the saved file."""
+    paste(page, track)
+    take_screenshot(results / "editor.png")
     with step("Change the title"):
         page.retype(TITLE_FIELD, NEW_TITLE)
     with step("Save the track"):
         page.click(".save-button")
-        job = wait_for_job(page, "saved", TRACK_TIMEOUT)
+        job = wait_for_job(page, track, "saved")
         page.wait_for("the saved message", SAVED_BANNER, UI_TIMEOUT)
         take_screenshot(results / "saved.png")
     return Path(job["output_path"])
 
 
 def check_app(app: Path, port: int, work: Path, results: Path) -> None:
-    """Set the app up, save a track, and check that the app comes back after it was closed."""
+    """Set the app up, save a track, paste another, and check that the app opens again."""
     home, library = work / "home", work / "home/music/sc-mp3"
     settings = home / "config/settings.json"
     settings.parent.mkdir(parents=True)
@@ -154,6 +161,9 @@ def check_app(app: Path, port: int, work: Path, results: Path) -> None:
             saved = save_through_window(page, CONVERTED, results)
             with step("Check the saved MP3"):
                 check_saved(CONVERTED, saved, library, NEW_TITLE)
+            # Right after typing a title and saving, which once kept the next track off the screen.
+            paste(page, COPIED)
+            take_screenshot(results / "next.png")
         with (
             open_app(app, port, home, results / "output.txt") as page,
             step("Show the queue again"),

@@ -12,6 +12,7 @@ import pytest
 
 PROBE = Path(__file__).parents[1] / "fixtures" / "ui_rejected_link.py"
 REFETCH_PROBE = Path(__file__).parents[1] / "fixtures" / "ui_set_refetch.py"
+SELECTION_PROBE = Path(__file__).parents[1] / "fixtures" / "ui_selection.py"
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32", reason="needs a WebView2 window, which only Windows CI has"
@@ -55,3 +56,30 @@ def test_changes_that_arrive_while_the_page_fetches_the_queue_again_are_kept() -
     # The page's first snapshot, one for each of the three misfits, and never two out at once.
     assert answer["snapshots"] == 4
     assert answer["most_out_at_once"] == 1
+
+
+def test_pastes_and_removals_leave_the_right_job_selected() -> None:
+    result = subprocess.run(
+        [sys.executable, str(SELECTION_PROBE)],
+        capture_output=True,
+        text=True,
+        timeout=330,
+        check=False,
+    )
+    lines = result.stdout.strip().splitlines()
+    assert lines, result.stderr[-2000:]
+    # The item selected at the end of each case. "old" was on screen before the paste, and "new"
+    # is the pasted link's.
+    assert json.loads(lines[-1]) == {
+        "event_after_the_answer": "new",
+        "event_before_the_answer": "new",
+        "while_another_needs_review": "old",
+        "another_picked_before_the_event": "other",
+        "selected_one_removed": "third",
+        "pasted_with_no_field_focused": "new",
+        # A focused field keeps its own paste, so the link isn't added yet.
+        "pasted_into_a_focused_field": "old",
+        # A link can be turned down once it resolves, in a big paste even before the answer.
+        "rejected_after_the_answer": "old",
+        "rejected_before_the_answer": "old",
+    }

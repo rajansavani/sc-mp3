@@ -25,7 +25,10 @@ function usePasteAnywhere() {
   useEffect(() => {
     function onPaste(event) {
       // The cover takes pasted images first, and marks the paste as handled.
-      if (event.defaultPrevented || isEditable(event.target) || dialogIsOpen()) return;
+      if (event.defaultPrevented || dialogIsOpen()) return;
+      // Focus, not the event's target: the browser aims a paste at the field last typed in, even
+      // once a save has locked that field.
+      if (isEditable(document.activeElement)) return;
       const pasted = event.clipboardData?.getData("text/plain").trim();
       if (!pasted) return;
       event.preventDefault();

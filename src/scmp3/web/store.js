@@ -28,6 +28,8 @@ let earlyEvents = [];
 // Events that arrive while the jobs are fetched again, applied on top of the answer, or null when
 // no fetch is out. Only one fetch runs at a time.
 let heldEvents = null;
+// A new job to select once its event is here, since the answer to a paste can arrive before it.
+let awaitedJobId = null;
 let nextToastId = 1;
 // Set while listeners are due to hear about the latest changes.
 let notifying = false;
@@ -96,6 +98,14 @@ function upsertJob(job) {
   return current.jobs;
 }
 
+// The change a job's event makes. The job a paste is waiting for gets selected with it.
+function withJob(job) {
+  const jobs = upsertJob(job);
+  if (job.id !== awaitedJobId) return { jobs };
+  awaitedJobId = null;
+  return { jobs, selected_job_id: job.id };
+}
+
 function withJobProgress(job, { pct, speed, eta }) {
   return { ...job, progress: { ...job.progress, pct, speed, eta } };
 }
@@ -160,7 +170,7 @@ function withoutJob(state, jobId) {
 
 // How each event type changes the state. A new event type needs one entry here.
 const EVENT_HANDLERS = {
-  job: (current, event) => ({ jobs: upsertJob(event.job) }),
+  job: (current, event) => withJob(event.job),
   set_tracks: (current, event) => ({ jobs: withChangedTracks(event) }),
   progress: (current, event) => ({ jobs: withProgress(event) }),
   job_removed: (current, event) => withoutJob(current, event.job_id),
@@ -241,8 +251,12 @@ export function reportRejected(rejected) {
   }
 }
 
+// A job that isn't in the queue is on its way, or was removed already. Selecting it now would
+// leave the selection on nothing, so it waits for the job's event.
 export function selectJob(jobId) {
-  update({ selected_job_id: jobId });
+  const isHere = state.jobs.some((job) => job.id === jobId);
+  awaitedJobId = isHere ? null : jobId;
+  if (isHere) update({ selected_job_id: jobId });
 }
 
 export function openView(view) {
