@@ -1063,32 +1063,31 @@ feat_in_title = ["Take Care", "Drake ft. Rihanna"]
 all_in_title = ["Take Care (Drake ft. Rihanna)", "Drake ft. Rihanna"]
 
 [[case]]
-checks = "an unknown uploader only gets the artist split offered"
+checks = "a title's artist part is taken, whoever posted it"
 title = "Kaia - Midnight Drive"
 uploader = "Some Channel"
-base_title = "Kaia - Midnight Drive"
-main = ["Some Channel"]
+base_title = "Midnight Drive"
+main = ["Kaia"]
 featured = []
 version = ""
-on = []
-off = ["artist_from_title:Kaia"]
-artist_field = ["Kaia - Midnight Drive", "Some Channel"]
-feat_in_title = ["Kaia - Midnight Drive", "Some Channel"]
-all_in_title = ["Kaia - Midnight Drive (Some Channel)", "Some Channel"]
+on = ["artist_from_title:Kaia"]
+artist_field = ["Midnight Drive", "Kaia"]
+feat_in_title = ["Midnight Drive", "Kaia"]
+all_in_title = ["Midnight Drive (Kaia)", "Kaia"]
 
 [[case]]
-checks = "an uploader that isn't the publisher artist is a channel, and the title artist joins the publisher's"
+checks = "a title artist the publisher doesn't list takes the place of the publisher's"
 title = "Kaia - Midnight Drive"
 uploader = "Some Channel"
 artists = ["Mara"]
 base_title = "Midnight Drive"
-main = ["Mara", "Kaia"]
+main = ["Kaia"]
 featured = []
 version = ""
 on = ["artist_from_title:Kaia"]
-artist_field = ["Midnight Drive", "Mara, Kaia"]
-feat_in_title = ["Midnight Drive", "Mara, Kaia"]
-all_in_title = ["Midnight Drive (Mara, Kaia)", "Mara, Kaia"]
+artist_field = ["Midnight Drive", "Kaia"]
+feat_in_title = ["Midnight Drive", "Kaia"]
+all_in_title = ["Midnight Drive (Kaia)", "Kaia"]
 
 [[case]]
 checks = "a redundant prefix and a dash version together"
@@ -2273,15 +2272,14 @@ all_in_title = ["Midnight Drive ★ Kaia Remix (Some Artist)", "Some Artist"]
 checks = "a symbol between two artists doesn't block the artist split"
 title = "Kaia ✖ Lou V - Midnight Drive"
 uploader = "Some Channel"
-base_title = "Kaia ✖ Lou V - Midnight Drive"
-main = ["Some Channel"]
+base_title = "Midnight Drive"
+main = ["Kaia ✖ Lou V"]
 featured = []
 version = ""
-on = []
-off = ["artist_from_title:Kaia ✖ Lou V"]
-artist_field = ["Kaia ✖ Lou V - Midnight Drive", "Some Channel"]
-feat_in_title = ["Kaia ✖ Lou V - Midnight Drive", "Some Channel"]
-all_in_title = ["Kaia ✖ Lou V - Midnight Drive (Some Channel)", "Some Channel"]
+on = ["artist_from_title:Kaia ✖ Lou V"]
+artist_field = ["Midnight Drive", "Kaia ✖ Lou V"]
+feat_in_title = ["Midnight Drive", "Kaia ✖ Lou V"]
+all_in_title = ["Midnight Drive (Kaia ✖ Lou V)", "Kaia ✖ Lou V"]
 
 [[case]]
 checks = "a keycap emoji stays, with its removal offered"
@@ -2334,19 +2332,18 @@ all_in_title = ["Midnight in Ft. Lauderdale (Some Artist)", "Some Artist"]
 checks = "turning off a leading promo after the artist split leaves one separator"
 title = "PREMIERE: Kaia - Midnight Drive"
 uploader = "Some Channel"
-base_title = "Kaia - Midnight Drive"
-main = ["Some Channel"]
+base_title = "Midnight Drive"
+main = ["Kaia"]
 featured = []
 version = ""
-on = ["remove_promo:PREMIERE"]
-off = ["artist_from_title:Kaia"]
-artist_field = ["Kaia - Midnight Drive", "Some Channel"]
-feat_in_title = ["Kaia - Midnight Drive", "Some Channel"]
-all_in_title = ["Kaia - Midnight Drive (Some Channel)", "Some Channel"]
+on = ["remove_promo:PREMIERE", "artist_from_title:Kaia"]
+artist_field = ["Midnight Drive", "Kaia"]
+feat_in_title = ["Midnight Drive", "Kaia"]
+all_in_title = ["Midnight Drive (Kaia)", "Kaia"]
 
 [[case.toggle]]
-off = ["remove_promo:PREMIERE"]
 on = ["artist_from_title:Kaia"]
+off = ["remove_promo:PREMIERE"]
 artist_field = ["PREMIERE: Midnight Drive", "Kaia"]
 feat_in_title = ["PREMIERE: Midnight Drive", "Kaia"]
 all_in_title = ["PREMIERE: Midnight Drive (Kaia)", "Kaia"]
@@ -2725,24 +2722,24 @@ feat_in_title = ["Midnight Drive - Kaia Remix", "Some Artist"]
 all_in_title = ["Midnight Drive - Kaia Remix (Some Artist)", "Some Artist"]
 
 [[case]]
-checks = "title case covers an offered artist split from a channel"
+checks = "title case leaves the artist taken from a channel's title alone"
 title = "KAIA - MIDNIGHT DRIVE"
 uploader = "Some Channel"
-base_title = "KAIA - MIDNIGHT DRIVE"
-main = ["Some Channel"]
+base_title = "MIDNIGHT DRIVE"
+main = ["KAIA"]
 featured = []
 version = ""
-on = []
-off = ["artist_from_title:KAIA", "fix_caps:KAIA - MIDNIGHT DRIVE"]
-artist_field = ["KAIA - MIDNIGHT DRIVE", "Some Channel"]
-feat_in_title = ["KAIA - MIDNIGHT DRIVE", "Some Channel"]
-all_in_title = ["KAIA - MIDNIGHT DRIVE (Some Channel)", "Some Channel"]
+on = ["artist_from_title:KAIA"]
+off = ["fix_caps:MIDNIGHT DRIVE"]
+artist_field = ["MIDNIGHT DRIVE", "KAIA"]
+feat_in_title = ["MIDNIGHT DRIVE", "KAIA"]
+all_in_title = ["MIDNIGHT DRIVE (KAIA)", "KAIA"]
 
 [[case.toggle]]
-on = ["fix_caps:KAIA - MIDNIGHT DRIVE"]
-artist_field = ["Kaia - Midnight Drive", "Some Channel"]
-feat_in_title = ["Kaia - Midnight Drive", "Some Channel"]
-all_in_title = ["Kaia - Midnight Drive (Some Channel)", "Some Channel"]
+on = ["fix_caps:MIDNIGHT DRIVE"]
+artist_field = ["Midnight Drive", "KAIA"]
+feat_in_title = ["Midnight Drive", "KAIA"]
+all_in_title = ["Midnight Drive (KAIA)", "KAIA"]
 
 [[case]]
 checks = "a channel's artist before a pipe is the artist, and the event is the title"
@@ -2799,18 +2796,17 @@ all_in_title = ["Midnight Drive (VIP) (Kaia)", "Kaia"]
 all_off = "Midnight Drive (VIP)"
 
 [[case]]
-checks = "an artist named like a one-word channel isn't a label"
+checks = "an artist named like a one-word channel posting another artist's song isn't credited"
 title = "Love - Paper Moon"
 uploader = "Lowly"
-base_title = "Love - Paper Moon"
-main = ["Lowly"]
+base_title = "Paper Moon"
+main = ["Love"]
 featured = []
 version = ""
-on = []
-off = ["artist_from_title:Love"]
-artist_field = ["Love - Paper Moon", "Lowly"]
-feat_in_title = ["Love - Paper Moon", "Lowly"]
-all_in_title = ["Love - Paper Moon (Lowly)", "Lowly"]
+on = ["artist_from_title:Love"]
+artist_field = ["Paper Moon", "Love"]
+feat_in_title = ["Paper Moon", "Love"]
+all_in_title = ["Paper Moon (Love)", "Love"]
 
 [[case]]
 checks = "a one-word channel written exactly as styled is a label"
@@ -2826,32 +2822,30 @@ feat_in_title = ["Midnight Drive", "Kaia"]
 all_in_title = ["Midnight Drive (Kaia)", "Kaia"]
 
 [[case]]
-checks = "a one-word channel name written differently isn't a label"
+checks = "a one-word channel name written differently still posts others' songs"
 title = "Kaia - Midnight Drive"
 uploader = "selected"
-base_title = "Kaia - Midnight Drive"
-main = ["selected"]
+base_title = "Midnight Drive"
+main = ["Kaia"]
 featured = []
 version = ""
-on = []
-off = ["artist_from_title:Kaia"]
-artist_field = ["Kaia - Midnight Drive", "selected"]
-feat_in_title = ["Kaia - Midnight Drive", "selected"]
-all_in_title = ["Kaia - Midnight Drive (selected)", "selected"]
+on = ["artist_from_title:Kaia"]
+artist_field = ["Midnight Drive", "Kaia"]
+feat_in_title = ["Midnight Drive", "Kaia"]
+all_in_title = ["Midnight Drive (Kaia)", "Kaia"]
 
 [[case]]
 checks = "two promo phrases before a colon come out together"
 title = "EXCLUSIVE PREMIERE: Okoye - Paper Moon"
 uploader = "Some Channel"
-base_title = "Okoye - Paper Moon"
-main = ["Some Channel"]
+base_title = "Paper Moon"
+main = ["Okoye"]
 featured = []
 version = ""
-on = ["remove_promo:EXCLUSIVE PREMIERE"]
-off = ["artist_from_title:Okoye"]
-artist_field = ["Okoye - Paper Moon", "Some Channel"]
-feat_in_title = ["Okoye - Paper Moon", "Some Channel"]
-all_in_title = ["Okoye - Paper Moon (Some Channel)", "Some Channel"]
+on = ["remove_promo:EXCLUSIVE PREMIERE", "artist_from_title:Okoye"]
+artist_field = ["Paper Moon", "Okoye"]
+feat_in_title = ["Paper Moon", "Okoye"]
+all_in_title = ["Paper Moon (Okoye)", "Okoye"]
 
 [[case]]
 checks = "ft after a part number is a feature"
@@ -3015,18 +3009,17 @@ feat_in_title = ["Midnight Drive", "Kaia"]
 all_in_title = ["Midnight Drive (Kaia)", "Kaia"]
 
 [[case]]
-checks = "a dot inside an uploader name that isn't a top-level domain doesn't make a channel"
+checks = "an uploader with a dot in its name isn't credited beside the title's artist"
 title = "Kaia - Midnight Drive"
 uploader = "Lou.Cosmo"
-base_title = "Kaia - Midnight Drive"
-main = ["Lou.Cosmo"]
+base_title = "Midnight Drive"
+main = ["Kaia"]
 featured = []
 version = ""
-on = []
-off = ["artist_from_title:Kaia"]
-artist_field = ["Kaia - Midnight Drive", "Lou.Cosmo"]
-feat_in_title = ["Kaia - Midnight Drive", "Lou.Cosmo"]
-all_in_title = ["Kaia - Midnight Drive (Lou.Cosmo)", "Lou.Cosmo"]
+on = ["artist_from_title:Kaia"]
+artist_field = ["Midnight Drive", "Kaia"]
+feat_in_title = ["Midnight Drive", "Kaia"]
+all_in_title = ["Midnight Drive (Kaia)", "Kaia"]
 
 [[case]]
 checks = "a publisher artist with a question mark for a lost letter takes the title's spelling"
@@ -3937,13 +3930,13 @@ title = "Modafinil"
 uploader = "glaive"
 artists = ["Glaive, Kurtains, Kai Angel"]
 base_title = "Modafinil"
-main = ["Glaive"]
-featured = ["Kurtains", "Kai Angel"]
+main = ["glaive"]
+featured = ["kurtains", "Kai Angel"]
 version = ""
 on = []
-artist_field = ["Modafinil", "Glaive, Kurtains, Kai Angel"]
-feat_in_title = ["Modafinil (feat. Kurtains, Kai Angel)", "Glaive"]
-all_in_title = ["Modafinil (Glaive, Kurtains, Kai Angel)", "Glaive"]
+artist_field = ["Modafinil", "glaive, kurtains, Kai Angel"]
+feat_in_title = ["Modafinil (feat. kurtains, Kai Angel)", "glaive"]
+all_in_title = ["Modafinil (glaive, kurtains, Kai Angel)", "glaive"]
 
 [[case]]
 checks = "the uploader leads a publisher list that names it last"
@@ -3975,32 +3968,32 @@ feat_in_title = ["DEVO4KA (feat. glaive)", "9mice"]
 all_in_title = ["DEVO4KA (9mice, glaive)", "9mice"]
 
 [[case]]
-checks = "hashtags go, a three-name publisher list is split, and names the title shows aren't added to its feat. part"
+checks = "hashtags go, a three-name publisher list is split, and w/ features two listed names in a row"
 title = "Sweeeep w/ sydneyrunner @zjay #PARTY"
 uploader = "edyn"
 artists = ["edyn, sydney runner, zjay"]
-base_title = "Sweeeep w/ sydneyrunner @zjay"
+base_title = "Sweeeep"
 main = ["edyn"]
 featured = ["sydney runner", "zjay"]
 version = ""
-on = ["remove_promo:#PARTY"]
-artist_field = ["Sweeeep w/ sydneyrunner @zjay", "edyn, sydney runner, zjay"]
-feat_in_title = ["Sweeeep w/ sydneyrunner @zjay", "edyn"]
-all_in_title = ["Sweeeep w/ sydneyrunner @zjay (edyn, sydney runner, zjay)", "edyn"]
+on = ["extract_feature:w/ sydneyrunner @zjay", "remove_promo:#PARTY"]
+artist_field = ["Sweeeep", "edyn, sydney runner, zjay"]
+feat_in_title = ["Sweeeep (feat. sydney runner, zjay)", "edyn"]
+all_in_title = ["Sweeeep (edyn, sydney runner, zjay)", "edyn"]
 
 [[case]]
 checks = "a half face with a lone closing bracket stays as typed"
 title = "arab money ദ്ദി ˉ͈̀꒳ˉ͈́ )✧ w/ w666s + morgue"
 uploader = "cens"
 artists = ["cens, backw666s, morgue"]
-base_title = "arab money ദ്ദി ˉ͈̀꒳ˉ͈́ )✧ w/ w666s + morgue"
+base_title = "arab money ദ്ദി ˉ͈̀꒳ˉ͈́ )✧"
 main = ["cens"]
 featured = ["backw666s", "morgue"]
 version = ""
-on = []
-artist_field = ["arab money ദ്ദി ˉ͈̀꒳ˉ͈́ )✧ w/ w666s + morgue", "cens, backw666s, morgue"]
-feat_in_title = ["arab money ദ്ദി ˉ͈̀꒳ˉ͈́ )✧ w/ w666s + morgue (feat. backw666s)", "cens"]
-all_in_title = ["arab money ദ്ദി ˉ͈̀꒳ˉ͈́ )✧ w/ w666s + morgue (cens, backw666s, morgue)", "cens"]
+on = ["extract_feature:w/ w666s + morgue"]
+artist_field = ["arab money ദ്ദി ˉ͈̀꒳ˉ͈́ )✧", "cens, backw666s, morgue"]
+feat_in_title = ["arab money ദ്ദി ˉ͈̀꒳ˉ͈́ )✧ (feat. backw666s, morgue)", "cens"]
+all_in_title = ["arab money ദ്ദി ˉ͈̀꒳ˉ͈́ )✧ (cens, backw666s, morgue)", "cens"]
 
 [[case]]
 checks = "a face right after a word stays whole, and the uploader leads a list that names it second"
@@ -4009,12 +4002,12 @@ uploader = "PITCHKA"
 artists = ["RIHANNA, PITCHKA"]
 base_title = "KISS IT BETTERദ്ദി(˵ •̀ ᴗ - ˵ ) ✧"
 main = ["PITCHKA"]
-featured = ["RIHANNA"]
+featured = ["Rihanna"]
 version = ""
 on = []
-artist_field = ["KISS IT BETTERദ്ദി(˵ •̀ ᴗ - ˵ ) ✧", "PITCHKA, RIHANNA"]
-feat_in_title = ["KISS IT BETTERദ്ദി(˵ •̀ ᴗ - ˵ ) ✧ (feat. RIHANNA)", "PITCHKA"]
-all_in_title = ["KISS IT BETTERദ്ദി(˵ •̀ ᴗ - ˵ ) ✧ (PITCHKA, RIHANNA)", "PITCHKA"]
+artist_field = ["KISS IT BETTERദ്ദി(˵ •̀ ᴗ - ˵ ) ✧", "PITCHKA, Rihanna"]
+feat_in_title = ["KISS IT BETTERദ്ദി(˵ •̀ ᴗ - ˵ ) ✧ (feat. Rihanna)", "PITCHKA"]
+all_in_title = ["KISS IT BETTERദ്ദി(˵ •̀ ᴗ - ˵ ) ✧ (PITCHKA, Rihanna)", "PITCHKA"]
 
 [[case]]
 checks = "decorations around a title stay, and only the real emoji in them are offered for removal"
@@ -4079,18 +4072,17 @@ feat_in_title = ["mashcore wip ( ദ്ദി ˙ᗜ˙ )", "Kiuuukawitic"]
 all_in_title = ["mashcore wip ( ദ്ദി ˙ᗜ˙ ) (Kiuuukawitic)", "Kiuuukawitic"]
 
 [[case]]
-checks = "an uploader named with a symbol alone stays the artist"
+checks = "a known artist after the dash is taken from an uploader named with a symbol alone"
 title = "Best Believe - Juice WRLD"
 uploader = "✧"
-base_title = "Best Believe - Juice WRLD"
-main = ["✧"]
+base_title = "Best Believe"
+main = ["Juice WRLD"]
 featured = []
 version = ""
-on = []
-off = ["artist_from_title:Best Believe"]
-artist_field = ["Best Believe - Juice WRLD", "✧"]
-feat_in_title = ["Best Believe - Juice WRLD", "✧"]
-all_in_title = ["Best Believe - Juice WRLD (✧)", "✧"]
+on = ["artist_from_title:Juice WRLD"]
+artist_field = ["Best Believe", "Juice WRLD"]
+feat_in_title = ["Best Believe", "Juice WRLD"]
+all_in_title = ["Best Believe (Juice WRLD)", "Juice WRLD"]
 
 [[case]]
 checks = "a dash inside brackets doesn't split the title, even from an uploader with a symbol in its name"
@@ -4169,24 +4161,23 @@ feat_in_title = ["Paper Moon (feat. Lou V, Mara)", "Kaia"]
 all_in_title = ["Paper Moon (Kaia, Lou V, Mara)", "Kaia"]
 
 [[case]]
-checks = "symbols around a title's artist part stay with the title when the split is turned on"
+checks = "symbols around a title's artist part stay with the title"
 title = "♡ Roy Bee - Kiss Me Again ♡"
 uploader = "Ari Des"
-base_title = "♡ Roy Bee - Kiss Me Again ♡"
-main = ["Ari Des"]
+base_title = "♡ Kiss Me Again ♡"
+main = ["Roy Bee"]
 featured = []
 version = ""
-on = []
-off = ["artist_from_title:Roy Bee"]
-artist_field = ["♡ Roy Bee - Kiss Me Again ♡", "Ari Des"]
-feat_in_title = ["♡ Roy Bee - Kiss Me Again ♡", "Ari Des"]
-all_in_title = ["♡ Roy Bee - Kiss Me Again ♡ (Ari Des)", "Ari Des"]
-
-[[case.toggle]]
 on = ["artist_from_title:Roy Bee"]
 artist_field = ["♡ Kiss Me Again ♡", "Roy Bee"]
 feat_in_title = ["♡ Kiss Me Again ♡", "Roy Bee"]
 all_in_title = ["♡ Kiss Me Again ♡ (Roy Bee)", "Roy Bee"]
+
+[[case.toggle]]
+off = ["artist_from_title:Roy Bee"]
+artist_field = ["♡ Roy Bee - Kiss Me Again ♡", "Ari Des"]
+feat_in_title = ["♡ Roy Bee - Kiss Me Again ♡", "Ari Des"]
+all_in_title = ["♡ Roy Bee - Kiss Me Again ♡ (Ari Des)", "Ari Des"]
 
 [[case]]
 checks = "a symbol before a title's artist part stays with the title, not the artist"
@@ -4194,13 +4185,13 @@ title = "✧ BANG BANG BANG - Chainsaw Man Song (ft. @starxrayne  & @JamsDX )"
 uploader = "⋆ Dave"
 artists = ["bbpanzu"]
 base_title = "✧ Chainsaw Man Song"
-main = ["bbpanzu", "BANG BANG BANG"]
-featured = ["@starxrayne", "@JamsDX"]
+main = ["BANG BANG BANG"]
+featured = ["starxrayne", "JamsDX"]
 version = ""
 on = ["artist_from_title:BANG BANG BANG", "extract_feature:(ft. @starxrayne & @JamsDX )"]
-artist_field = ["✧ Chainsaw Man Song", "bbpanzu, BANG BANG BANG, @starxrayne, @JamsDX"]
-feat_in_title = ["✧ Chainsaw Man Song (feat. @starxrayne, @JamsDX)", "bbpanzu, BANG BANG BANG"]
-all_in_title = ["✧ Chainsaw Man Song (bbpanzu, BANG BANG BANG, @starxrayne, @JamsDX)", "bbpanzu, BANG BANG BANG"]
+artist_field = ["✧ Chainsaw Man Song", "BANG BANG BANG, starxrayne, JamsDX"]
+feat_in_title = ["✧ Chainsaw Man Song (feat. starxrayne, JamsDX)", "BANG BANG BANG"]
+all_in_title = ["✧ Chainsaw Man Song (BANG BANG BANG, starxrayne, JamsDX)", "BANG BANG BANG"]
 
 [[case]]
 checks = "a symbol after a title's artist part stays with the title"
@@ -4591,19 +4582,18 @@ feat_in_title = ["dư âm (Prod. H2T pluggnb rmx)", "Obito"]
 all_in_title = ["dư âm (Obito) (Prod. H2T pluggnb rmx)", "Obito"]
 
 [[case]]
-checks = "an uploader who made the version is an artist, so the dash split is only offered (T-033 real title)"
+checks = "a known artist after the dash is taken from the uploader who made the version (T-033 real title)"
 title = "obvious - oklou (tikkoii edit) ദ്ദി(˵ •̀ ᴗ - ˵ ) ✧"
 uploader = "tikkoii"
 artists = ["☆꧁ＫＯＩ꧂☆"]
-base_title = "obvious - oklou (tikkoii edit) ദ്ദി(˵ •̀ ᴗ - ˵ ) ✧"
-main = ["☆꧁ＫＯＩ꧂☆"]
+base_title = "obvious (tikkoii edit) ദ്ദി(˵ •̀ ᴗ - ˵ ) ✧"
+main = ["Oklou"]
 featured = []
 version = ""
-on = []
-off = ["artist_from_title:obvious"]
-artist_field = ["obvious - oklou (tikkoii edit) ദ്ദി(˵ •̀ ᴗ - ˵ ) ✧", "☆꧁ＫＯＩ꧂☆"]
-feat_in_title = ["obvious - oklou (tikkoii edit) ദ്ദി(˵ •̀ ᴗ - ˵ ) ✧", "☆꧁ＫＯＩ꧂☆"]
-all_in_title = ["obvious - oklou (tikkoii edit) ദ്ദി(˵ •̀ ᴗ - ˵ ) ✧ (☆꧁ＫＯＩ꧂☆)", "☆꧁ＫＯＩ꧂☆"]
+on = ["artist_from_title:oklou"]
+artist_field = ["obvious (tikkoii edit) ദ്ദി(˵ •̀ ᴗ - ˵ ) ✧", "Oklou"]
+feat_in_title = ["obvious (tikkoii edit) ദ്ദി(˵ •̀ ᴗ - ˵ ) ✧", "Oklou"]
+all_in_title = ["obvious (tikkoii edit) ദ്ദി(˵ •̀ ᴗ - ˵ ) ✧ (Oklou)", "Oklou"]
 
 [[case]]
 checks = "the start of a title that names an artist keeps the end, though the end names one too"
@@ -5780,18 +5770,18 @@ feat_in_title = ["Song (feat. Mara)", "Kaia vs. Lou V, Juno"]
 all_in_title = ["Song (Kaia vs. Lou V, Juno, Mara)", "Kaia vs. Lou V, Juno"]
 
 [[case]]
-checks = "a lone listed name with vs. in it is credited alone when a longer credit names it, as with &"
+checks = "a listed name with vs. in it stays whole beside another name joined with &"
 title = "Kaia vs. Lou V & Sub Focus - Song"
 uploader = "Some Label Records"
 artists = ["Kaia vs. Lou V"]
 base_title = "Song"
-main = ["Kaia vs. Lou V"]
+main = ["Kaia vs. Lou V", "Sub Focus"]
 featured = []
 version = ""
 on = ["artist_from_title:Kaia vs. Lou V & Sub Focus"]
-artist_field = ["Song", "Kaia vs. Lou V"]
-feat_in_title = ["Song", "Kaia vs. Lou V"]
-all_in_title = ["Song (Kaia vs. Lou V)", "Kaia vs. Lou V"]
+artist_field = ["Song", "Kaia vs. Lou V, Sub Focus"]
+feat_in_title = ["Song", "Kaia vs. Lou V, Sub Focus"]
+all_in_title = ["Song (Kaia vs. Lou V, Sub Focus)", "Kaia vs. Lou V, Sub Focus"]
 
 [[case]]
 checks = "a lone listed duo in a vs. credit before a dash version is credited once, beside the other name"
@@ -5822,3 +5812,1638 @@ on = ["artist_from_title:Chase & Status vs. Kaia"]
 artist_field = ["Song", "Chase & Status, Mara, Kaia"]
 feat_in_title = ["Song", "Chase & Status, Mara, Kaia"]
 all_in_title = ["Song (Chase & Status, Mara, Kaia)", "Chase & Status, Mara, Kaia"]
+
+[[case]]
+checks = "a producer who posts another artist's song isn't credited, though the account's own name is listed"
+title = "Lou Vee - Paper Moon (prod. hazy)"
+uploader = "hazy"
+artists = ["hazy"]
+base_title = "Paper Moon"
+main = ["Lou Vee"]
+featured = []
+version = ""
+on = ["artist_from_title:Lou Vee", "remove_producer:(prod. hazy)"]
+artist_field = ["Paper Moon", "Lou Vee"]
+feat_in_title = ["Paper Moon", "Lou Vee"]
+all_in_title = ["Paper Moon (Lou Vee)", "Lou Vee"]
+
+[[case.toggle]]
+off = ["artist_from_title:Lou Vee"]
+artist_field = ["Lou Vee - Paper Moon", "hazy"]
+feat_in_title = ["Lou Vee - Paper Moon", "hazy"]
+all_in_title = ["Lou Vee - Paper Moon (hazy)", "hazy"]
+
+[[case]]
+checks = "a mix before the dash is only offered as the artist"
+title = "Deep House Mix 2026 - Summer Sessions"
+uploader = "Kaia"
+base_title = "Deep House Mix 2026 - Summer Sessions"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["artist_from_title:Deep House Mix 2026"]
+artist_field = ["Deep House Mix 2026 - Summer Sessions", "Kaia"]
+feat_in_title = ["Deep House Mix 2026 - Summer Sessions", "Kaia"]
+all_in_title = ["Deep House Mix 2026 - Summer Sessions (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a genre after the dash keeps the title whole, with the split offered"
+title = "Paper Moon - hardstyle"
+uploader = "Kaia"
+base_title = "Paper Moon - hardstyle"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["artist_from_title:Paper Moon"]
+artist_field = ["Paper Moon - hardstyle", "Kaia"]
+feat_in_title = ["Paper Moon - hardstyle", "Kaia"]
+all_in_title = ["Paper Moon - hardstyle (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a type beat's style isn't its artist"
+title = "Lou Vee Type Beat - Paper Moon"
+uploader = "Kaia"
+base_title = "Lou Vee Type Beat - Paper Moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["artist_from_title:Lou Vee Type Beat"]
+artist_field = ["Lou Vee Type Beat - Paper Moon", "Kaia"]
+feat_in_title = ["Lou Vee Type Beat - Paper Moon", "Kaia"]
+all_in_title = ["Lou Vee Type Beat - Paper Moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a known artist after the dash is the artist, and its feature comes out"
+title = "paper moon - nettspend ft lou vee"
+uploader = "Mara"
+base_title = "paper moon"
+main = ["Nettspend"]
+featured = ["lou vee"]
+version = ""
+on = ["artist_from_title:nettspend", "extract_feature:ft lou vee"]
+artist_field = ["paper moon", "Nettspend, lou vee"]
+feat_in_title = ["paper moon (feat. lou vee)", "Nettspend"]
+all_in_title = ["paper moon (Nettspend, lou vee)", "Nettspend"]
+
+[[case]]
+checks = "names joined by x after a long title are its artists"
+title = "the longest night of july - Lou Vee x Mara"
+uploader = "Hazy"
+base_title = "the longest night of july"
+main = ["Lou Vee", "Mara"]
+featured = []
+version = ""
+on = ["artist_from_title:Lou Vee x Mara"]
+artist_field = ["the longest night of july", "Lou Vee, Mara"]
+feat_in_title = ["the longest night of july", "Lou Vee, Mara"]
+all_in_title = ["the longest night of july (Lou Vee, Mara)", "Lou Vee, Mara"]
+
+[[case]]
+checks = "a version before the dash marks the title, so the artist comes after"
+title = "Paper Moon (sped up) - Lou Vee"
+uploader = "Mara"
+base_title = "Paper Moon"
+main = ["Lou Vee"]
+featured = []
+version = " (sped up)"
+on = ["artist_from_title:Lou Vee"]
+artist_field = ["Paper Moon (sped up)", "Lou Vee"]
+feat_in_title = ["Paper Moon (sped up)", "Lou Vee"]
+all_in_title = ["Paper Moon (Lou Vee) (sped up)", "Lou Vee"]
+
+[[case]]
+checks = "a genre ending the first part marks the title, so the artist comes after"
+title = "Paper Moon hardstyle - Lou Vee"
+uploader = "Mara"
+base_title = "Paper Moon hardstyle"
+main = ["Lou Vee"]
+featured = []
+version = ""
+on = ["artist_from_title:Lou Vee"]
+artist_field = ["Paper Moon hardstyle", "Lou Vee"]
+feat_in_title = ["Paper Moon hardstyle", "Lou Vee"]
+all_in_title = ["Paper Moon hardstyle (Lou Vee)", "Lou Vee"]
+
+[[case]]
+checks = "a dash with a space on one side divides a title beside a known artist"
+title = "Nettspend- Paper Moon"
+uploader = "Mara"
+base_title = "Paper Moon"
+main = ["Nettspend"]
+featured = []
+version = ""
+on = ["artist_from_title:Nettspend"]
+artist_field = ["Paper Moon", "Nettspend"]
+feat_in_title = ["Paper Moon", "Nettspend"]
+all_in_title = ["Paper Moon (Nettspend)", "Nettspend"]
+
+[[case]]
+checks = "a dash with a space on one side stays when nobody beside it is known"
+title = "Paper- Moon Drive"
+uploader = "Mara"
+base_title = "Paper- Moon Drive"
+main = ["Mara"]
+featured = []
+version = ""
+on = []
+artist_field = ["Paper- Moon Drive", "Mara"]
+feat_in_title = ["Paper- Moon Drive", "Mara"]
+all_in_title = ["Paper- Moon Drive (Mara)", "Mara"]
+
+[[case]]
+checks = "a hyphen without spaces divides a title when all of one side is a known artist"
+title = "Juice WRLD-Paper Moon"
+uploader = "Mara"
+base_title = "Paper Moon"
+main = ["Juice WRLD"]
+featured = []
+version = ""
+on = ["artist_from_title:Juice WRLD"]
+artist_field = ["Paper Moon", "Juice WRLD"]
+feat_in_title = ["Paper Moon", "Juice WRLD"]
+all_in_title = ["Paper Moon (Juice WRLD)", "Juice WRLD"]
+
+[[case]]
+checks = "a hyphen inside a word stays"
+title = "Nettspend-ish paper-moon"
+uploader = "Mara"
+base_title = "Nettspend-ish paper-moon"
+main = ["Mara"]
+featured = []
+version = ""
+on = []
+artist_field = ["Nettspend-ish paper-moon", "Mara"]
+feat_in_title = ["Nettspend-ish paper-moon", "Mara"]
+all_in_title = ["Nettspend-ish paper-moon (Mara)", "Mara"]
+
+[[case]]
+checks = "two hyphens divide a title like one"
+title = "Lou Vee -- Paper Moon"
+uploader = "Mara"
+base_title = "Paper Moon"
+main = ["Lou Vee"]
+featured = []
+version = ""
+on = ["artist_from_title:Lou Vee"]
+artist_field = ["Paper Moon", "Lou Vee"]
+feat_in_title = ["Paper Moon", "Lou Vee"]
+all_in_title = ["Paper Moon (Lou Vee)", "Lou Vee"]
+
+[[case]]
+checks = "a known artist at the start of a title without a dash is taken"
+title = "nettspend paper moon prod me"
+uploader = "hazy"
+base_title = "paper moon"
+main = ["Nettspend"]
+featured = []
+version = ""
+on = ["artist_from_title:nettspend", "remove_producer:prod me"]
+artist_field = ["paper moon", "Nettspend"]
+feat_in_title = ["paper moon", "Nettspend"]
+all_in_title = ["paper moon (Nettspend)", "Nettspend"]
+
+[[case.toggle]]
+off = ["artist_from_title:nettspend"]
+artist_field = ["nettspend paper moon", "hazy"]
+feat_in_title = ["nettspend paper moon", "hazy"]
+all_in_title = ["nettspend paper moon (hazy)", "hazy"]
+
+[[case]]
+checks = "a known name before type beat isn't the artist"
+title = "nettspend type beat paper moon"
+uploader = "hazy"
+base_title = "nettspend type beat paper moon"
+main = ["hazy"]
+featured = []
+version = ""
+on = []
+artist_field = ["nettspend type beat paper moon", "hazy"]
+feat_in_title = ["nettspend type beat paper moon", "hazy"]
+all_in_title = ["nettspend type beat paper moon (hazy)", "hazy"]
+
+[[case]]
+checks = "a known name at the start of the artist's own title stays"
+title = "nettspend goes hard"
+uploader = "Nettspend"
+base_title = "nettspend goes hard"
+main = ["Nettspend"]
+featured = []
+version = ""
+on = []
+artist_field = ["nettspend goes hard", "Nettspend"]
+feat_in_title = ["nettspend goes hard", "Nettspend"]
+all_in_title = ["nettspend goes hard (Nettspend)", "Nettspend"]
+
+[[case]]
+checks = "an ordinary word that is also a known name stays at the start of a title"
+title = "future plans"
+uploader = "Mara"
+base_title = "future plans"
+main = ["Mara"]
+featured = []
+version = ""
+on = []
+artist_field = ["future plans", "Mara"]
+feat_in_title = ["future plans", "Mara"]
+all_in_title = ["future plans (Mara)", "Mara"]
+
+[[case]]
+checks = "an archive is named after its artist"
+title = "paper moon"
+uploader = "kaia archive"
+base_title = "paper moon"
+main = ["kaia"]
+featured = []
+version = ""
+on = ["remove_promo:archive"]
+artist_field = ["paper moon", "kaia"]
+feat_in_title = ["paper moon", "kaia"]
+all_in_title = ["paper moon (kaia)", "kaia"]
+
+[[case.toggle]]
+off = ["remove_promo:archive"]
+artist_field = ["paper moon", "kaia archive"]
+feat_in_title = ["paper moon", "kaia archive"]
+all_in_title = ["paper moon (kaia archive)", "kaia archive"]
+
+[[case]]
+checks = "an archive's own artist in the title is dropped from it"
+title = "kaia - paper moon"
+uploader = "kaia leaks"
+base_title = "paper moon"
+main = ["kaia"]
+featured = []
+version = ""
+on = ["strip_redundant_artist:kaia", "remove_promo:leaks"]
+artist_field = ["paper moon", "kaia"]
+feat_in_title = ["paper moon", "kaia"]
+all_in_title = ["paper moon (kaia)", "kaia"]
+
+[[case]]
+checks = "a second account of a known artist is named after them"
+title = "paper moon"
+uploader = "nettspend 2"
+base_title = "paper moon"
+main = ["Nettspend"]
+featured = []
+version = ""
+on = ["remove_promo:2"]
+artist_field = ["paper moon", "Nettspend"]
+feat_in_title = ["paper moon", "Nettspend"]
+all_in_title = ["paper moon (Nettspend)", "Nettspend"]
+
+[[case]]
+checks = "a number that ends a band's name stays"
+title = "paper moon"
+uploader = "Lantern 5"
+base_title = "paper moon"
+main = ["Lantern 5"]
+featured = []
+version = ""
+on = []
+artist_field = ["paper moon", "Lantern 5"]
+feat_in_title = ["paper moon", "Lantern 5"]
+all_in_title = ["paper moon (Lantern 5)", "Lantern 5"]
+
+[[case]]
+checks = "a handle in brackets isn't part of an account's name"
+title = "paper moon"
+uploader = "Kaia (@kaiamusic)"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_promo:(@kaiamusic)"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "one producer in brackets with digits in the name goes from a known artist's song"
+title = "paper moon (hazy10)"
+uploader = "Nettspend"
+base_title = "paper moon"
+main = ["Nettspend"]
+featured = []
+version = ""
+on = ["remove_producer:(hazy10)"]
+artist_field = ["paper moon", "Nettspend"]
+feat_in_title = ["paper moon", "Nettspend"]
+all_in_title = ["paper moon (Nettspend)", "Nettspend"]
+
+[[case]]
+checks = "me in a list of names in brackets credits producers"
+title = "paper moon (me n hazy)"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_producer:(me n hazy)"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case.toggle]]
+off = ["remove_producer:(me n hazy)"]
+artist_field = ["paper moon (me n hazy)", "Kaia"]
+feat_in_title = ["paper moon (me n hazy)", "Kaia"]
+all_in_title = ["paper moon (me n hazy) (Kaia)", "Kaia"]
+
+[[case]]
+checks = "the uploader alone in brackets is the producer"
+title = "Lou Vee - paper moon (hazy)"
+uploader = "hazy"
+base_title = "paper moon"
+main = ["Lou Vee"]
+featured = []
+version = ""
+on = ["artist_from_title:Lou Vee", "remove_producer:(hazy)"]
+artist_field = ["paper moon", "Lou Vee"]
+feat_in_title = ["paper moon", "Lou Vee"]
+all_in_title = ["paper moon (Lou Vee)", "Lou Vee"]
+
+[[case]]
+checks = "a known producer in brackets goes, in a row of known ones too"
+title = "paper moon (clay10 kashpaint)"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_producer:(clay10 kashpaint)"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "p. at the start of a bracket credits a producer"
+title = "paper moon [p. hazy]"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_producer:[p. hazy]"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a producer in brackets right after the keyword goes with it"
+title = "paper moon Prod(hazy)"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_producer:Prod(hazy)"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "one ordinary word in brackets stays, with its removal offered"
+title = "paper moon (lantern)"
+uploader = "Kaia"
+base_title = "paper moon (lantern)"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["remove_producer:(lantern)"]
+artist_field = ["paper moon (lantern)", "Kaia"]
+feat_in_title = ["paper moon (lantern)", "Kaia"]
+all_in_title = ["paper moon (lantern) (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a capitalized word in brackets stays"
+title = "Paper Moon (Moonlight)"
+uploader = "Kaia"
+base_title = "Paper Moon (Moonlight)"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["Paper Moon (Moonlight)", "Kaia"]
+feat_in_title = ["Paper Moon (Moonlight)", "Kaia"]
+all_in_title = ["Paper Moon (Moonlight) (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a name with a number and a unit in brackets stays"
+title = "paper moon (432hz)"
+uploader = "Kaia"
+base_title = "paper moon (432hz)"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["paper moon (432hz)", "Kaia"]
+feat_in_title = ["paper moon (432hz)", "Kaia"]
+all_in_title = ["paper moon (432hz) (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a catalog number in brackets stays"
+title = "Paper Moon [LAMP046]"
+uploader = "Kaia"
+base_title = "Paper Moon [LAMP046]"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["Paper Moon [LAMP046]", "Kaia"]
+feat_in_title = ["Paper Moon [LAMP046]", "Kaia"]
+all_in_title = ["Paper Moon [LAMP046] (Kaia)", "Kaia"]
+
+[[case]]
+checks = "artists in brackets that aren't producers stay"
+title = "paper moon (Nettspend, OsamaSon)"
+uploader = "Mara"
+base_title = "paper moon (Nettspend, OsamaSon)"
+main = ["Mara"]
+featured = []
+version = ""
+on = []
+artist_field = ["paper moon (Nettspend, OsamaSon)", "Mara"]
+feat_in_title = ["paper moon (Nettspend, OsamaSon)", "Mara"]
+all_in_title = ["paper moon (Nettspend, OsamaSon) (Mara)", "Mara"]
+
+[[case]]
+checks = "a listed artist in brackets isn't a producer"
+title = "paper moon [mara]"
+uploader = "Kaia"
+artists = ["Kaia, Mara"]
+base_title = "paper moon [mara]"
+main = ["Kaia"]
+featured = ["Mara"]
+version = ""
+on = []
+artist_field = ["paper moon [mara]", "Kaia, Mara"]
+feat_in_title = ["paper moon [mara]", "Kaia"]
+all_in_title = ["paper moon [mara] (Kaia, Mara)", "Kaia"]
+
+[[case]]
+checks = "a bracketed word inside the title stays"
+title = "half (being) awake"
+uploader = "Kaia"
+base_title = "half (being) awake"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["half (being) awake", "Kaia"]
+feat_in_title = ["half (being) awake", "Kaia"]
+all_in_title = ["half (being) awake (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a listed producer in bare brackets is held back, with the credit offered"
+title = "paper moon (me x lou vee)"
+uploader = "Kaia"
+artists = ["Kaia, Lou Vee"]
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_producer:(me x lou vee)"]
+off = ["credit_producer:Lou Vee"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case.toggle]]
+on = ["credit_producer:Lou Vee"]
+artist_field = ["paper moon", "Kaia, Lou Vee"]
+feat_in_title = ["paper moon (feat. Lou Vee)", "Kaia"]
+all_in_title = ["paper moon (Kaia, Lou Vee)", "Kaia"]
+
+[[case]]
+checks = "w features a name outside brackets"
+title = "paper moon w lou vee (prod. hazy)"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = ["lou vee"]
+version = ""
+on = ["extract_feature:w lou vee", "remove_producer:(prod. hazy)"]
+artist_field = ["paper moon", "Kaia, lou vee"]
+feat_in_title = ["paper moon (feat. lou vee)", "Kaia"]
+all_in_title = ["paper moon (Kaia, lou vee)", "Kaia"]
+
+[[case.toggle]]
+off = ["extract_feature:w lou vee"]
+artist_field = ["paper moon w lou vee", "Kaia"]
+feat_in_title = ["paper moon w lou vee", "Kaia"]
+all_in_title = ["paper moon w lou vee (Kaia)", "Kaia"]
+
+[[case]]
+checks = "w before an ordinary word stays"
+title = "chillin w the lanterns"
+uploader = "Kaia"
+base_title = "chillin w the lanterns"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["chillin w the lanterns", "Kaia"]
+feat_in_title = ["chillin w the lanterns", "Kaia"]
+all_in_title = ["chillin w the lanterns (Kaia)", "Kaia"]
+
+[[case]]
+checks = "w before me with a dot stays"
+title = "she broke up w me."
+uploader = "Kaia"
+base_title = "she broke up w me."
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["she broke up w me.", "Kaia"]
+feat_in_title = ["she broke up w me.", "Kaia"]
+all_in_title = ["she broke up w me. (Kaia)", "Kaia"]
+
+[[case]]
+checks = "w stays in a Polish title"
+title = "Światło w Krakowie"
+uploader = "Kaia"
+base_title = "Światło w Krakowie"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["extract_feature:w Krakowie"]
+artist_field = ["Światło w Krakowie", "Kaia"]
+feat_in_title = ["Światło w Krakowie", "Kaia"]
+all_in_title = ["Światło w Krakowie (Kaia)", "Kaia"]
+
+[[case]]
+checks = "n joins names after ft beside a known one"
+title = "paper moon ft nettspend n mara"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = ["Nettspend", "mara"]
+version = ""
+on = ["extract_feature:ft nettspend n mara"]
+artist_field = ["paper moon", "Kaia, Nettspend, mara"]
+feat_in_title = ["paper moon (feat. Nettspend, mara)", "Kaia"]
+all_in_title = ["paper moon (Kaia, Nettspend, mara)", "Kaia"]
+
+[[case]]
+checks = "a second ft inside a feature starts another name"
+title = "paper moon ft lou vee ft mara"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = ["lou vee", "mara"]
+version = ""
+on = ["extract_feature:ft lou vee ft mara"]
+artist_field = ["paper moon", "Kaia, lou vee, mara"]
+feat_in_title = ["paper moon (feat. lou vee, mara)", "Kaia"]
+all_in_title = ["paper moon (Kaia, lou vee, mara)", "Kaia"]
+
+[[case]]
+checks = "known names in a row are separate features"
+title = "paper moon ft osamason xaviersobased"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = ["OsamaSon", "xaviersobased"]
+version = ""
+on = ["extract_feature:ft osamason xaviersobased"]
+artist_field = ["paper moon", "Kaia, OsamaSon, xaviersobased"]
+feat_in_title = ["paper moon (feat. OsamaSon, xaviersobased)", "Kaia"]
+all_in_title = ["paper moon (Kaia, OsamaSon, xaviersobased)", "Kaia"]
+
+[[case]]
+checks = "names in a row that aren't all known stay together"
+title = "paper moon ft osamason lantern"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = ["osamason lantern"]
+version = ""
+on = ["extract_feature:ft osamason lantern"]
+artist_field = ["paper moon", "Kaia, osamason lantern"]
+feat_in_title = ["paper moon (feat. osamason lantern)", "Kaia"]
+all_in_title = ["paper moon (Kaia, osamason lantern)", "Kaia"]
+
+[[case]]
+checks = "and joins featured names beside a known one"
+title = "paper moon ft nettspend and lou vee"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = ["Nettspend", "lou vee"]
+version = ""
+on = ["extract_feature:ft nettspend and lou vee"]
+artist_field = ["paper moon", "Kaia, Nettspend, lou vee"]
+feat_in_title = ["paper moon (feat. Nettspend, lou vee)", "Kaia"]
+all_in_title = ["paper moon (Kaia, Nettspend, lou vee)", "Kaia"]
+
+[[case]]
+checks = "and between unknown names stays one act"
+title = "paper moon ft. Salt and Lantern"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = ["Salt and Lantern"]
+version = ""
+on = ["extract_feature:ft. Salt and Lantern"]
+artist_field = ["paper moon", "Kaia, Salt and Lantern"]
+feat_in_title = ["paper moon (feat. Salt and Lantern)", "Kaia"]
+all_in_title = ["paper moon (Kaia, Salt and Lantern)", "Kaia"]
+
+[[case]]
+checks = "& between title artists splits beside a known one"
+title = "Nettspend & Lou Vee - paper moon"
+uploader = "Mara"
+base_title = "paper moon"
+main = ["Nettspend", "Lou Vee"]
+featured = []
+version = ""
+on = ["artist_from_title:Nettspend & Lou Vee"]
+artist_field = ["paper moon", "Nettspend, Lou Vee"]
+feat_in_title = ["paper moon", "Nettspend, Lou Vee"]
+all_in_title = ["paper moon (Nettspend, Lou Vee)", "Nettspend, Lou Vee"]
+
+[[case]]
+checks = "& between unknown title artists stays one act"
+title = "Salt & Lantern - Paper Moon"
+uploader = "Mara"
+base_title = "Paper Moon"
+main = ["Salt & Lantern"]
+featured = []
+version = ""
+on = ["artist_from_title:Salt & Lantern"]
+artist_field = ["Paper Moon", "Salt & Lantern"]
+feat_in_title = ["Paper Moon", "Salt & Lantern"]
+all_in_title = ["Paper Moon (Salt & Lantern)", "Salt & Lantern"]
+
+[[case]]
+checks = "a comma list of title artists is split"
+title = "Lou Vee, Mara & Nilo - Paper Moon"
+uploader = "Hazy"
+base_title = "Paper Moon"
+main = ["Lou Vee", "Mara", "Nilo"]
+featured = []
+version = ""
+on = ["artist_from_title:Lou Vee, Mara & Nilo"]
+artist_field = ["Paper Moon", "Lou Vee, Mara, Nilo"]
+feat_in_title = ["Paper Moon", "Lou Vee, Mara, Nilo"]
+all_in_title = ["Paper Moon (Lou Vee, Mara, Nilo)", "Lou Vee, Mara, Nilo"]
+
+[[case]]
+checks = "a short form of a listed name counts as that name"
+title = "nett x lou vee - paper moon"
+uploader = "Lou Vee"
+artists = ["Lou Vee, Nettspend"]
+base_title = "paper moon"
+main = ["Nettspend", "Lou Vee"]
+featured = []
+version = ""
+on = ["artist_from_title:nett x lou vee"]
+artist_field = ["paper moon", "Nettspend, Lou Vee"]
+feat_in_title = ["paper moon", "Nettspend, Lou Vee"]
+all_in_title = ["paper moon (Nettspend, Lou Vee)", "Nettspend, Lou Vee"]
+
+[[case]]
+checks = "a feature keeps slowed in the title"
+title = "paper moon ft. lou vee slowed"
+uploader = "Kaia"
+base_title = "paper moon slowed"
+main = ["Kaia"]
+featured = ["lou vee"]
+version = ""
+on = ["extract_feature:ft. lou vee"]
+artist_field = ["paper moon slowed", "Kaia, lou vee"]
+feat_in_title = ["paper moon slowed (feat. lou vee)", "Kaia"]
+all_in_title = ["paper moon slowed (Kaia, lou vee)", "Kaia"]
+
+[[case]]
+checks = "ft after a number is a feature when a name is known"
+title = "9 ft. nettspend"
+uploader = "Kaia"
+base_title = "9"
+main = ["Kaia"]
+featured = ["Nettspend"]
+version = ""
+on = ["extract_feature:ft. nettspend"]
+artist_field = ["9", "Kaia, Nettspend"]
+feat_in_title = ["9 (feat. Nettspend)", "Kaia"]
+all_in_title = ["9 (Kaia, Nettspend)", "Kaia"]
+
+[[case]]
+checks = "a side comment in asterisks goes"
+title = "paper moon *ty 4 6k*"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_promo:*ty 4 6k*"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case.toggle]]
+off = ["remove_promo:*ty 4 6k*"]
+artist_field = ["paper moon *ty 4 6k*", "Kaia"]
+feat_in_title = ["paper moon *ty 4 6k*", "Kaia"]
+all_in_title = ["paper moon *ty 4 6k* (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a side comment that names the version stays as the version"
+title = "paper moon *sped up*"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = " *sped up*"
+on = []
+artist_field = ["paper moon *sped up*", "Kaia"]
+feat_in_title = ["paper moon *sped up*", "Kaia"]
+all_in_title = ["paper moon (Kaia) *sped up*", "Kaia"]
+
+[[case]]
+checks = "one asterisk is part of the title"
+title = "LOST *"
+uploader = "Kaia"
+base_title = "LOST *"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["fix_caps:LOST *"]
+artist_field = ["LOST *", "Kaia"]
+feat_in_title = ["LOST *", "Kaia"]
+all_in_title = ["LOST * (Kaia)", "Kaia"]
+
+[[case]]
+checks = "asterisks inside a word stay"
+title = "sh*t and b*tter"
+uploader = "Kaia"
+base_title = "sh*t and b*tter"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["sh*t and b*tter", "Kaia"]
+feat_in_title = ["sh*t and b*tter", "Kaia"]
+all_in_title = ["sh*t and b*tter (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a producer comment in asterisks leaves nothing behind after a feature"
+title = "paper moon ft lou v *produced by kaia*"
+uploader = "Mara"
+base_title = "paper moon"
+main = ["Mara"]
+featured = ["lou v"]
+version = ""
+on = ["extract_feature:ft lou v", "remove_producer:*produced by kaia*"]
+artist_field = ["paper moon", "Mara, lou v"]
+feat_in_title = ["paper moon (feat. lou v)", "Mara"]
+all_in_title = ["paper moon (Mara, lou v)", "Mara"]
+
+[[case]]
+checks = "a track number before the title goes"
+title = "5. paper moon"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_promo:5."]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a number without a dot stays at the start"
+title = "7 lanterns"
+uploader = "Kaia"
+base_title = "7 lanterns"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["7 lanterns", "Kaia"]
+feat_in_title = ["7 lanterns", "Kaia"]
+all_in_title = ["7 lanterns (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a file ending goes"
+title = "paper moon (prod me).mp3"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_producer:(prod me)", "remove_promo:.mp3"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a hashtag that starts with a number goes"
+title = "paper moon #1c"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_promo:#1c"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a plain number tag stays without a credit before it"
+title = "Symphony #9"
+uploader = "Kaia"
+base_title = "Symphony #9"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["Symphony #9", "Kaia"]
+feat_in_title = ["Symphony #9", "Kaia"]
+all_in_title = ["Symphony #9 (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a hashtag the title needs stays"
+title = "at the #backyard"
+uploader = "Kaia"
+base_title = "at the #backyard"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["at the #backyard", "Kaia"]
+feat_in_title = ["at the #backyard", "Kaia"]
+all_in_title = ["at the #backyard (Kaia)", "Kaia"]
+
+[[case]]
+checks = "snippet at the end goes"
+title = "paper moon snippet"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_promo:snippet"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "leak at the end goes only after a credit"
+title = "paper moon (prod. hazy) leak"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_producer:(prod. hazy)", "remove_promo:leak"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "leak that may be the title stays"
+title = "the leak"
+uploader = "Kaia"
+base_title = "the leak"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["the leak", "Kaia"]
+feat_in_title = ["the leak", "Kaia"]
+all_in_title = ["the leak (Kaia)", "Kaia"]
+
+[[case]]
+checks = "hosted by takes the rest with it"
+title = "paper moon hosted by dj lantern"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_promo:hosted by dj lantern"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "new with a year goes"
+title = "paper moon NEW 2026"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_promo:NEW 2026"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a handle at the end goes"
+title = "paper moon (prod. hazy) @lampfm"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["remove_producer:(prod. hazy)", "remove_promo:@lampfm"]
+artist_field = ["paper moon", "Kaia"]
+feat_in_title = ["paper moon", "Kaia"]
+all_in_title = ["paper moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "an artist typed as a handle is the uploader"
+title = "@KAIA - Paper Moon"
+uploader = "Kaia"
+base_title = "Paper Moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["strip_redundant_artist:@KAIA"]
+artist_field = ["Paper Moon", "Kaia"]
+feat_in_title = ["Paper Moon", "Kaia"]
+all_in_title = ["Paper Moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "how to prod for somebody credits nobody"
+title = "how to prod for lou vee"
+uploader = "Kaia"
+base_title = "how to prod for lou vee"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["how to prod for lou vee", "Kaia"]
+feat_in_title = ["how to prod for lou vee", "Kaia"]
+all_in_title = ["how to prod for lou vee (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a pipe inside brackets doesn't divide the title"
+title = "Nettspend - Paper Moon (Lantern II | Hazy)"
+uploader = "Hazy"
+base_title = "Paper Moon (Lantern II)"
+main = ["Nettspend"]
+featured = []
+version = ""
+on = ["artist_from_title:Nettspend", "remove_promo:| Hazy)"]
+artist_field = ["Paper Moon (Lantern II)", "Nettspend"]
+feat_in_title = ["Paper Moon (Lantern II)", "Nettspend"]
+all_in_title = ["Paper Moon (Lantern II) (Nettspend)", "Nettspend"]
+
+[[case]]
+checks = "nothing after the dash but a feature leaves the title before it"
+title = "PAPER MOON - FEAT. LOU VEE"
+uploader = "Kaia"
+base_title = "PAPER MOON"
+main = ["Kaia"]
+featured = ["LOU VEE"]
+version = ""
+on = ["extract_feature:FEAT. LOU VEE"]
+off = ["fix_caps:PAPER MOON"]
+artist_field = ["PAPER MOON", "Kaia, LOU VEE"]
+feat_in_title = ["PAPER MOON (feat. LOU VEE)", "Kaia"]
+all_in_title = ["PAPER MOON (Kaia, LOU VEE)", "Kaia"]
+
+[[case]]
+checks = "w/ with a video label after it features nobody"
+title = "Kaia - Paper Moon w/ lyrics"
+kind = "youtube"
+uploader = "Lantern Lyrics"
+base_title = "Paper Moon w/ lyrics"
+main = ["Kaia"]
+featured = []
+version = ""
+on = ["artist_from_title:Kaia"]
+off = ["remove_promo:lyrics"]
+artist_field = ["Paper Moon w/ lyrics", "Kaia"]
+feat_in_title = ["Paper Moon w/ lyrics", "Kaia"]
+all_in_title = ["Paper Moon w/ lyrics (Kaia)", "Kaia"]
+
+[[case]]
+checks = "w/ before nothing but signs features nobody"
+title = "Paper Moon w/ ???"
+uploader = "Kaia"
+base_title = "Paper Moon w/ ???"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["Paper Moon w/ ???", "Kaia"]
+feat_in_title = ["Paper Moon w/ ???", "Kaia"]
+all_in_title = ["Paper Moon w/ ??? (Kaia)", "Kaia"]
+
+[[case]]
+checks = "w/ before slowed features nobody"
+title = "Paper Moon w/ slowed"
+uploader = "Kaia"
+base_title = "Paper Moon w/ slowed"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["Paper Moon w/ slowed", "Kaia"]
+feat_in_title = ["Paper Moon w/ slowed", "Kaia"]
+all_in_title = ["Paper Moon w/ slowed (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a dot after feat. features nobody"
+title = "Paper Moon feat.(Lou_Vee)"
+uploader = "Kaia"
+base_title = "Paper Moon feat.(Lou_Vee)"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["Paper Moon feat.(Lou_Vee)", "Kaia"]
+feat_in_title = ["Paper Moon feat.(Lou_Vee)", "Kaia"]
+all_in_title = ["Paper Moon feat.(Lou_Vee) (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a duo with an apostrophe n is one artist"
+title = "Guns N' Roses - Paper Moon"
+uploader = "Mara"
+base_title = "Paper Moon"
+main = ["Guns N' Roses"]
+featured = []
+version = ""
+on = ["artist_from_title:Guns N' Roses"]
+artist_field = ["Paper Moon", "Guns N' Roses"]
+feat_in_title = ["Paper Moon", "Guns N' Roses"]
+all_in_title = ["Paper Moon (Guns N' Roses)", "Guns N' Roses"]
+
+[[case]]
+checks = "a duo with an apostrophe n is one featured artist"
+title = "Paper Moon (feat. Salt 'N' Pepa)"
+uploader = "Kaia"
+base_title = "Paper Moon"
+main = ["Kaia"]
+featured = ["Salt 'N' Pepa"]
+version = ""
+on = ["extract_feature:(feat. Salt 'N' Pepa)"]
+artist_field = ["Paper Moon", "Kaia, Salt 'N' Pepa"]
+feat_in_title = ["Paper Moon (feat. Salt 'N' Pepa)", "Kaia"]
+all_in_title = ["Paper Moon (Kaia, Salt 'N' Pepa)", "Kaia"]
+
+[[case]]
+checks = "n between unknown names stays one act"
+title = "Lantern Boys N Harmony - Paper Moon"
+uploader = "Mara"
+base_title = "Paper Moon"
+main = ["Lantern Boys N Harmony"]
+featured = []
+version = ""
+on = ["artist_from_title:Lantern Boys N Harmony"]
+artist_field = ["Paper Moon", "Lantern Boys N Harmony"]
+feat_in_title = ["Paper Moon", "Lantern Boys N Harmony"]
+all_in_title = ["Paper Moon (Lantern Boys N Harmony)", "Lantern Boys N Harmony"]
+
+[[case]]
+checks = "a known artist who isn't a producer stays in brackets"
+title = "Paper Moon (1nonly)"
+uploader = "Kaia"
+base_title = "Paper Moon (1nonly)"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["Paper Moon (1nonly)", "Kaia"]
+feat_in_title = ["Paper Moon (1nonly)", "Kaia"]
+all_in_title = ["Paper Moon (1nonly) (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a version in bold letters in brackets stays"
+title = "Paper Moon (𝘀𝗹𝗼𝘄𝗲𝗱 + 𝟰𝟯𝟮𝗛𝘇)"
+uploader = "Kaia"
+base_title = "Paper Moon (𝘀𝗹𝗼𝘄𝗲𝗱 + 𝟰𝟯𝟮𝗛𝘇)"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["Paper Moon (𝘀𝗹𝗼𝘄𝗲𝗱 + 𝟰𝟯𝟮𝗛𝘇)", "Kaia"]
+feat_in_title = ["Paper Moon (𝘀𝗹𝗼𝘄𝗲𝗱 + 𝟰𝟯𝟮𝗛𝘇)", "Kaia"]
+all_in_title = ["Paper Moon (𝘀𝗹𝗼𝘄𝗲𝗱 + 𝟰𝟯𝟮𝗛𝘇) (Kaia)", "Kaia"]
+
+[[case]]
+checks = "an ordinary word that is a producer's name is only offered on an unknown artist's song"
+title = "Paper Moon (Cranes)"
+uploader = "Kaia"
+base_title = "Paper Moon (Cranes)"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["remove_producer:(Cranes)"]
+artist_field = ["Paper Moon (Cranes)", "Kaia"]
+feat_in_title = ["Paper Moon (Cranes)", "Kaia"]
+all_in_title = ["Paper Moon (Cranes) (Kaia)", "Kaia"]
+
+[[case]]
+checks = "an ordinary word that is a producer's name goes from a known artist's song"
+title = "nettspend - paper moon (cranes)"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Nettspend"]
+featured = []
+version = ""
+on = ["artist_from_title:nettspend", "remove_producer:(cranes)"]
+artist_field = ["paper moon", "Nettspend"]
+feat_in_title = ["paper moon", "Nettspend"]
+all_in_title = ["paper moon (Nettspend)", "Nettspend"]
+
+[[case]]
+checks = "a word with a digit in it is only offered on an unknown artist's song"
+title = "Paper Moon (4ever)"
+uploader = "Kaia"
+base_title = "Paper Moon (4ever)"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["remove_producer:(4ever)"]
+artist_field = ["Paper Moon (4ever)", "Kaia"]
+feat_in_title = ["Paper Moon (4ever)", "Kaia"]
+all_in_title = ["Paper Moon (4ever) (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a word that ends like a producer's name is only offered on an unknown artist's song"
+title = "Paper Moon (Heartbeats)"
+uploader = "Kaia"
+base_title = "Paper Moon (Heartbeats)"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["remove_producer:(Heartbeats)"]
+artist_field = ["Paper Moon (Heartbeats)", "Kaia"]
+feat_in_title = ["Paper Moon (Heartbeats)", "Kaia"]
+all_in_title = ["Paper Moon (Heartbeats) (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a part number in brackets isn't a producer"
+title = "Paper Moon (p. 2)"
+uploader = "Kaia"
+base_title = "Paper Moon (p. 2)"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["Paper Moon (p. 2)", "Kaia"]
+feat_in_title = ["Paper Moon (p. 2)", "Kaia"]
+all_in_title = ["Paper Moon (p. 2) (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a postscript in brackets isn't a producer"
+title = "Paper Moon (P. S. I Miss You)"
+uploader = "Kaia"
+base_title = "Paper Moon (P. S. I Miss You)"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["Paper Moon (P. S. I Miss You)", "Kaia"]
+feat_in_title = ["Paper Moon (P. S. I Miss You)", "Kaia"]
+all_in_title = ["Paper Moon (P. S. I Miss You) (Kaia)", "Kaia"]
+
+[[case]]
+checks = "me and an ordinary word in brackets aren't producers"
+title = "Paper Moon (her & me)"
+uploader = "Kaia"
+base_title = "Paper Moon (her & me)"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["Paper Moon (her & me)", "Kaia"]
+feat_in_title = ["Paper Moon (her & me)", "Kaia"]
+all_in_title = ["Paper Moon (her & me) (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a number before the dash is only offered as the artist"
+title = "12 - Paper Moon"
+uploader = "Kaia"
+base_title = "12 - Paper Moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["artist_from_title:12"]
+artist_field = ["12 - Paper Moon", "Kaia"]
+feat_in_title = ["12 - Paper Moon", "Kaia"]
+all_in_title = ["12 - Paper Moon (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a chapter before the dash is only offered as the artist"
+title = "Chapter 3 - The Lantern"
+uploader = "Kaia"
+base_title = "Chapter 3 - The Lantern"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["artist_from_title:Chapter 3"]
+artist_field = ["Chapter 3 - The Lantern", "Kaia"]
+feat_in_title = ["Chapter 3 - The Lantern", "Kaia"]
+all_in_title = ["Chapter 3 - The Lantern (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a movement's title stays whole"
+title = "Symphony No. 5 - Allegro con brio"
+uploader = "Kaia"
+base_title = "Symphony No. 5 - Allegro con brio"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["artist_from_title:Symphony No. 5"]
+artist_field = ["Symphony No. 5 - Allegro con brio", "Kaia"]
+feat_in_title = ["Symphony No. 5 - Allegro con brio", "Kaia"]
+all_in_title = ["Symphony No. 5 - Allegro con brio (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a genre before the dash is only offered as the artist"
+title = "PHONK - PAPER MOON"
+uploader = "Kaia"
+base_title = "PHONK - PAPER MOON"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["artist_from_title:PHONK", "fix_caps:PHONK - PAPER MOON"]
+artist_field = ["PHONK - PAPER MOON", "Kaia"]
+feat_in_title = ["PHONK - PAPER MOON", "Kaia"]
+all_in_title = ["PHONK - PAPER MOON (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a version with a genre and a bracket after it leaves the title whole"
+title = "Paper Moon - Reggaeton Version (Lou Vee)"
+uploader = "Mara"
+base_title = "Paper Moon - Reggaeton Version (Lou Vee)"
+main = ["Mara"]
+featured = []
+version = ""
+on = []
+off = ["artist_from_title:Paper Moon"]
+artist_field = ["Paper Moon - Reggaeton Version (Lou Vee)", "Mara"]
+feat_in_title = ["Paper Moon - Reggaeton Version (Lou Vee)", "Mara"]
+all_in_title = ["Paper Moon - Reggaeton Version (Lou Vee) (Mara)", "Mara"]
+
+[[case]]
+checks = "the uploader's own genre version leaves the title whole"
+title = "Paper Moon - Kaia Hardstyle"
+uploader = "Kaia"
+base_title = "Paper Moon - Kaia Hardstyle"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["artist_from_title:Paper Moon"]
+artist_field = ["Paper Moon - Kaia Hardstyle", "Kaia"]
+feat_in_title = ["Paper Moon - Kaia Hardstyle", "Kaia"]
+all_in_title = ["Paper Moon - Kaia Hardstyle (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a known artist's archive listed under its own full name is still theirs"
+title = "paper moon"
+uploader = "nettspend archive"
+artists = ["nettspend archive"]
+base_title = "paper moon"
+main = ["Nettspend"]
+featured = []
+version = ""
+on = ["remove_promo:archive"]
+artist_field = ["paper moon", "Nettspend"]
+feat_in_title = ["paper moon", "Nettspend"]
+all_in_title = ["paper moon (Nettspend)", "Nettspend"]
+
+[[case]]
+checks = "an act listed under its full name isn't a fan account"
+title = "paper moon"
+uploader = "Hidden Archives"
+artists = ["Hidden Archives"]
+base_title = "paper moon"
+main = ["Hidden Archives"]
+featured = []
+version = ""
+on = []
+artist_field = ["paper moon", "Hidden Archives"]
+feat_in_title = ["paper moon", "Hidden Archives"]
+all_in_title = ["paper moon (Hidden Archives)", "Hidden Archives"]
+
+[[case]]
+checks = "an account called The Archive keeps its name"
+title = "paper moon"
+uploader = "The Archive"
+base_title = "paper moon"
+main = ["The Archive"]
+featured = []
+version = ""
+on = []
+artist_field = ["paper moon", "The Archive"]
+feat_in_title = ["paper moon", "The Archive"]
+all_in_title = ["paper moon (The Archive)", "The Archive"]
+
+[[case]]
+checks = "a feature with mix in its name doesn't make the title a mix"
+title = "Lou Vee Ft. Little Mix - Paper Moon"
+uploader = "Mara"
+base_title = "Paper Moon"
+main = ["Lou Vee"]
+featured = ["Little Mix"]
+version = ""
+on = ["artist_from_title:Lou Vee", "extract_feature:Ft. Little Mix"]
+artist_field = ["Paper Moon", "Lou Vee, Little Mix"]
+feat_in_title = ["Paper Moon (feat. Little Mix)", "Lou Vee"]
+all_in_title = ["Paper Moon (Lou Vee, Little Mix)", "Lou Vee"]
+
+[[case]]
+checks = "a star after a feature goes with it"
+title = "paper moon feat. lou vee* (prod. hazy)"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = ["lou vee"]
+version = ""
+on = ["extract_feature:feat. lou vee*", "remove_producer:(prod. hazy)"]
+artist_field = ["paper moon", "Kaia, lou vee"]
+feat_in_title = ["paper moon (feat. lou vee)", "Kaia"]
+all_in_title = ["paper moon (Kaia, lou vee)", "Kaia"]
+
+[[case]]
+checks = "a bracket after a known artist at the end doesn't hide them"
+title = "Paper Moon - Nettspend (( Dj Lantern ))"
+uploader = "Mara"
+base_title = "Paper Moon (( Dj Lantern ))"
+main = ["Nettspend"]
+featured = []
+version = ""
+on = ["artist_from_title:Nettspend"]
+artist_field = ["Paper Moon (( Dj Lantern ))", "Nettspend"]
+feat_in_title = ["Paper Moon (( Dj Lantern ))", "Nettspend"]
+all_in_title = ["Paper Moon (( Dj Lantern )) (Nettspend)", "Nettspend"]
+
+[[case]]
+checks = "a version after a known artist at the end doesn't hide them"
+title = "Paper Moon - Nettspend - Slowed"
+uploader = "Mara"
+base_title = "Paper Moon"
+main = ["Nettspend"]
+featured = []
+version = " - Slowed"
+on = ["artist_from_title:Nettspend"]
+artist_field = ["Paper Moon - Slowed", "Nettspend"]
+feat_in_title = ["Paper Moon - Slowed", "Nettspend"]
+all_in_title = ["Paper Moon (Nettspend) - Slowed", "Nettspend"]
+
+[[case]]
+checks = "version words joined to a known artist aren't artists"
+title = "paper moon - nettspend + slowed + reverbed"
+uploader = "Mara"
+base_title = "paper moon + slowed + reverbed"
+main = ["Nettspend"]
+featured = []
+version = ""
+on = ["artist_from_title:nettspend"]
+artist_field = ["paper moon + slowed + reverbed", "Nettspend"]
+feat_in_title = ["paper moon + slowed + reverbed", "Nettspend"]
+all_in_title = ["paper moon + slowed + reverbed (Nettspend)", "Nettspend"]
+
+[[case]]
+checks = "a known name that starts an ordinary sentence stays"
+title = "gunna miss you"
+uploader = "Mara"
+base_title = "gunna miss you"
+main = ["Mara"]
+featured = []
+version = ""
+on = []
+artist_field = ["gunna miss you", "Mara"]
+feat_in_title = ["gunna miss you", "Mara"]
+all_in_title = ["gunna miss you (Mara)", "Mara"]
+
+[[case]]
+checks = "a title about a known artist only offers them"
+title = "Travis Scott Flow"
+uploader = "Mara"
+base_title = "Travis Scott Flow"
+main = ["Mara"]
+featured = []
+version = ""
+on = []
+off = ["artist_from_title:Travis Scott"]
+artist_field = ["Travis Scott Flow", "Mara"]
+feat_in_title = ["Travis Scott Flow", "Mara"]
+all_in_title = ["Travis Scott Flow (Mara)", "Mara"]
+
+[[case]]
+checks = "the w after the is a word"
+title = "Take the W Tonight"
+uploader = "Kaia"
+base_title = "Take the W Tonight"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["Take the W Tonight", "Kaia"]
+feat_in_title = ["Take the W Tonight", "Kaia"]
+all_in_title = ["Take the W Tonight (Kaia)", "Kaia"]
+
+[[case]]
+checks = "w/ somebody stays"
+title = "Dance w/ Somebody"
+uploader = "Kaia"
+base_title = "Dance w/ Somebody"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["Dance w/ Somebody", "Kaia"]
+feat_in_title = ["Dance w/ Somebody", "Kaia"]
+all_in_title = ["Dance w/ Somebody (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a plain word typed as a handle at the end is only offered"
+title = "Meet me @midnight"
+uploader = "Kaia"
+base_title = "Meet me @midnight"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["remove_promo:@midnight"]
+artist_field = ["Meet me @midnight", "Kaia"]
+feat_in_title = ["Meet me @midnight", "Kaia"]
+all_in_title = ["Meet me @midnight (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a word stressed with asterisks inside a title is only offered"
+title = "I *really* Miss You"
+uploader = "Kaia"
+base_title = "I *really* Miss You"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["remove_promo:*really*"]
+artist_field = ["I *really* Miss You", "Kaia"]
+feat_in_title = ["I *really* Miss You", "Kaia"]
+all_in_title = ["I *really* Miss You (Kaia)", "Kaia"]
+
+[[case]]
+checks = "two known names in a row before the dash are both the artist"
+title = "SEMATARY OSAMASON - PAPER MOON"
+uploader = "Lantern Trilogy"
+base_title = "PAPER MOON"
+main = ["Sematary", "OsamaSon"]
+featured = []
+version = ""
+on = ["artist_from_title:SEMATARY OSAMASON"]
+off = ["fix_caps:PAPER MOON"]
+artist_field = ["PAPER MOON", "Sematary, OsamaSon"]
+feat_in_title = ["PAPER MOON", "Sematary, OsamaSon"]
+all_in_title = ["PAPER MOON (Sematary, OsamaSon)", "Sematary, OsamaSon"]
+
+[[case]]
+checks = "four known names in a row before the dash come out, with the uploader's bracket and a feature"
+title = "xav glost zuro cranes (lantern) - Paper Moon Ft. Kuru"
+uploader = "lantern"
+base_title = "Paper Moon"
+main = ["xaviersobased", "glost", "zuro", "cranes"]
+featured = ["kuru"]
+version = ""
+on = ["artist_from_title:xav glost zuro cranes", "remove_producer:(lantern)", "extract_feature:Ft. Kuru"]
+artist_field = ["Paper Moon", "xaviersobased, glost, zuro, cranes, kuru"]
+feat_in_title = ["Paper Moon (feat. kuru)", "xaviersobased, glost, zuro, cranes"]
+all_in_title = ["Paper Moon (xaviersobased, glost, zuro, cranes, kuru)", "xaviersobased, glost, zuro, cranes"]
+
+[[case]]
+checks = "known names in a row at the start of a title without a dash are its artists"
+title = "Xaviersobased Phreshboyswag Osamason Paper Moon Prod Kashpaint"
+uploader = "Mara"
+base_title = "Paper Moon"
+main = ["xaviersobased", "phreshboyswag", "OsamaSon"]
+featured = []
+version = ""
+on = ["artist_from_title:Xaviersobased Phreshboyswag Osamason", "remove_producer:Prod Kashpaint"]
+artist_field = ["Paper Moon", "xaviersobased, phreshboyswag, OsamaSon"]
+feat_in_title = ["Paper Moon", "xaviersobased, phreshboyswag, OsamaSon"]
+all_in_title = ["Paper Moon (xaviersobased, phreshboyswag, OsamaSon)", "xaviersobased, phreshboyswag, OsamaSon"]
+
+[[case]]
+checks = "a known artist is spelled their own way, from the account name and the publisher"
+title = "Paper Moon Ft. Xaviersobased [Produced By Ss3bby & Cranes]"
+uploader = "Tenkay"
+artists = ["Tenkay, Xaviersobased"]
+base_title = "Paper Moon"
+main = ["tenkay"]
+featured = ["xaviersobased"]
+version = ""
+on = ["extract_feature:Ft. Xaviersobased", "remove_producer:[Produced By Ss3bby & Cranes]"]
+artist_field = ["Paper Moon", "tenkay, xaviersobased"]
+feat_in_title = ["Paper Moon (feat. xaviersobased)", "tenkay"]
+all_in_title = ["Paper Moon (tenkay, xaviersobased)", "tenkay"]
+
+[[case]]
+checks = "symbols around a known artist's name go"
+title = "paper moon"
+uploader = "☆LiL PEEP☆"
+base_title = "paper moon"
+main = ["Lil Peep"]
+featured = []
+version = ""
+on = []
+artist_field = ["paper moon", "Lil Peep"]
+feat_in_title = ["paper moon", "Lil Peep"]
+all_in_title = ["paper moon (Lil Peep)", "Lil Peep"]
+
+[[case]]
+checks = "a known name inside the version stays as typed"
+title = "Paper Moon (XAVIERSOBASED Remix)"
+uploader = "Kaia"
+base_title = "Paper Moon"
+main = ["Kaia"]
+featured = []
+version = " (XAVIERSOBASED Remix)"
+on = []
+artist_field = ["Paper Moon (XAVIERSOBASED Remix)", "Kaia"]
+feat_in_title = ["Paper Moon (XAVIERSOBASED Remix)", "Kaia"]
+all_in_title = ["Paper Moon (Kaia) (XAVIERSOBASED Remix)", "Kaia"]
+
+[[case]]
+checks = "a short name for a known artist is spelled out in a credit"
+title = "paper moon ft. xsb"
+uploader = "Kaia"
+base_title = "paper moon"
+main = ["Kaia"]
+featured = ["xaviersobased"]
+version = ""
+on = ["extract_feature:ft. xsb"]
+artist_field = ["paper moon", "Kaia, xaviersobased"]
+feat_in_title = ["paper moon (feat. xaviersobased)", "Kaia"]
+all_in_title = ["paper moon (Kaia, xaviersobased)", "Kaia"]
+
+[[case]]
+checks = "a short name for a known artist stays at the start of a title"
+title = "nett worth"
+uploader = "Kaia"
+base_title = "nett worth"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+artist_field = ["nett worth", "Kaia"]
+feat_in_title = ["nett worth", "Kaia"]
+all_in_title = ["nett worth (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a session after the dash describes the song"
+title = "Paper Moon - Acoustic Session"
+uploader = "Kaia"
+base_title = "Paper Moon - Acoustic Session"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["artist_from_title:Paper Moon"]
+artist_field = ["Paper Moon - Acoustic Session", "Kaia"]
+feat_in_title = ["Paper Moon - Acoustic Session", "Kaia"]
+all_in_title = ["Paper Moon - Acoustic Session (Kaia)", "Kaia"]
+
+[[case]]
+checks = "an intro before the dash isn't an artist"
+title = "Intro - The Awakening"
+uploader = "Kaia"
+base_title = "Intro - The Awakening"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["artist_from_title:Intro"]
+artist_field = ["Intro - The Awakening", "Kaia"]
+feat_in_title = ["Intro - The Awakening", "Kaia"]
+all_in_title = ["Intro - The Awakening (Kaia)", "Kaia"]
+
+[[case]]
+checks = "a numbered interlude before the dash isn't an artist"
+title = "Interlude 2 - Paper Moon"
+uploader = "Kaia"
+base_title = "Interlude 2 - Paper Moon"
+main = ["Kaia"]
+featured = []
+version = ""
+on = []
+off = ["artist_from_title:Interlude 2"]
+artist_field = ["Interlude 2 - Paper Moon", "Kaia"]
+feat_in_title = ["Interlude 2 - Paper Moon", "Kaia"]
+all_in_title = ["Interlude 2 - Paper Moon (Kaia)", "Kaia"]

@@ -115,9 +115,15 @@ def test_a_title_that_starts_with_an_artist_keeps_its_end() -> None:
     assert suggestion.base_title == "Lou V"
 
 
-def test_another_name_after_the_last_dash_stays_on_soundcloud() -> None:
+def test_an_unknown_name_after_the_last_dash_reads_as_the_title_on_soundcloud() -> None:
     suggestion = suggest(source("Midnight Drive - Lou V", "Kaia"), Settings())
-    assert suggestion.base_title == "Midnight Drive - Lou V"
+    assert (suggestion.base_title, suggestion.main_artists) == ("Lou V", ["Midnight Drive"])
+
+
+def test_a_known_name_after_the_last_dash_is_the_artist_on_soundcloud() -> None:
+    suggestion = suggest(source("Midnight Drive - Drake ft. Lou V", "Kaia"), Settings())
+    assert suggestion.base_title == "Midnight Drive"
+    assert (suggestion.main_artists, suggestion.featured) == (["Drake"], ["Lou V"])
 
 
 def test_a_symbols_only_artist_matches_the_uploader() -> None:

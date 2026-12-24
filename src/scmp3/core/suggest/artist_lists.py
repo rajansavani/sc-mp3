@@ -11,7 +11,6 @@ from scmp3.core.suggest.name_splits import (
     credit_parts,
     has_joiner,
     split_around,
-    split_credit,
 )
 from scmp3.core.suggest.names import (
     any_same_artist,
@@ -85,9 +84,9 @@ def title_artists(draft: Draft) -> list[TitleArtist]:
 
 def _credits_with_features(draft: Draft, artist: Claim, kept: list[Claim]) -> list[TitleArtist]:
     """The artist part's credits, with the features in `kept` put back into the last name."""
-    base = draft.span(artist)
     if not kept:
         return [TitleArtist(name, name) for name in artist.names]
+    base = draft.span(artist)
     end = max(feature.end for feature in kept)
     features = features_inside(draft, artist)
     cut = [feature for feature in features if feature not in kept]
@@ -105,12 +104,13 @@ def _credits_with_features(draft: Draft, artist: Claim, kept: list[Claim]) -> li
         start, stop = claim.start - artist.start, claim.end - artist.start
         text = text[:start] + CUT + text[stop:]
     restored = tuple(name for feature in kept for name in feature.names)
-    names, bases = split_credit(rules.tidy(text)), split_credit(base)
-    if len(names) != len(bases):
+    last = artist.names[-1] if artist.names else base
+    # The features go back after the last name, as they were typed.
+    at = text.rfind(last)
+    if at < 0:
         return [TitleArtist(rules.tidy(text), base, restored)]
-    return [
-        TitleArtist(name, name_base, restored) for name, name_base in zip(names, bases, strict=True)
-    ]
+    others = [TitleArtist(name, name, restored) for name in artist.names[:-1]]
+    return [*others, TitleArtist(rules.tidy(text[at:]), last, restored)]
 
 
 @dataclass(frozen=True)

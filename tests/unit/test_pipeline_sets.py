@@ -50,15 +50,15 @@ settings = fakes.settings
 history = fakes.history
 album = set_fakes.album
 
-ALBUM_TITLES = [
-    "crackshot w-gl0wrm",
-    "matrix w-david shawty",
-    "silkroad w-LONEWOLFPRIE",
-    "purextc",
-    "bright eyes w-funeral",
-    "Track 6",
-    "Track 7",
-    "Track 8",
+ALBUM_FILES = [
+    "Levi Ryan, gl0wrm - crackshot.mp3",
+    "Levi Ryan, David Shawty - matrix.mp3",
+    "Levi Ryan, LONEWOLFPRIE - silkroad.mp3",
+    "Levi Ryan - purextc.mp3",
+    "Levi Ryan, funeral - bright eyes.mp3",
+    "Levi Ryan - Track 6.mp3",
+    "Levi Ryan - Track 7.mp3",
+    "Levi Ryan - Track 8.mp3",
 ]
 
 
@@ -134,7 +134,7 @@ def test_an_album_saves_every_track_in_order_with_shared_album_tags(
         (number, 8) for number in range(1, 9)
     ]
     folder = settings.library_dir / "Levi Ryan"
-    assert saved_paths(results) == [folder / f"Levi Ryan - {title}.mp3" for title in ALBUM_TITLES]
+    assert saved_paths(results) == [folder / name for name in ALBUM_FILES]
     assert {convert.probe(path).codec for path in saved_paths(results)} == {"mp3"}
     assert [album_tags(path) for path in saved_paths(results)] == [
         ("out of spite", "Levi Ryan", f"{number}/8") for number in range(1, 9)
@@ -185,7 +185,7 @@ def test_an_album_goes_in_the_folders_the_settings_ask_for(
     settings = replace(settings, artist_folders=artist_folders, album_subfolders=album_subfolders)
     _, results = save_set(album, settings, history)
     # Only an album folder puts the number in front of the name.
-    names = [f"Levi Ryan - {title}.mp3" for title in ALBUM_TITLES]
+    names = ALBUM_FILES
     if numbered:
         names = [f"{number:02} {name}" for number, name in enumerate(names, start=1)]
     where = settings.library_dir.joinpath(*folder)
@@ -300,11 +300,9 @@ def test_singles_mode_saves_each_track_on_its_own(
     _, results = save_set(album, settings, history, mode="singles")
     paths = saved_paths(results)
     # Singles stay flat in their artist's folder, with no number, as a single link saves.
-    assert paths == [
-        settings.library_dir / "Levi Ryan" / f"Levi Ryan - {title}.mp3" for title in ALBUM_TITLES
-    ]
+    assert paths == [settings.library_dir / "Levi Ryan" / name for name in ALBUM_FILES]
     tags = ID3(paths[0])
-    assert str(tags["TALB"]) == "crackshot w/gl0wrm"
+    assert str(tags["TALB"]) == "crackshot"
     assert "TRCK" not in tags
     assert {result.track_no for result in results} == {None}
     # Each single keeps its own cover.

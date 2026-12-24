@@ -28,26 +28,164 @@ phrases = [
     "audio oficial",
     "videoclip oficial",
     "clip officiel",
+    # What people write around songs that aren't out.
+    "snippet",
+    "unreleased",
+    "highest quality",
+    "cdq",
 ]
+# These say a song isn't out, and are no part of a title, so one alone at the end is sure.
+sure_alone = ["snippet", "unreleased", "cdq"]
 # These take the rest of the segment with them, as in "OUT NOW ON Monstercat".
-with_tail = ["out now on", "supported by", "click buy"]
+with_tail = [
+    "out now on",
+    "supported by",
+    "click buy",
+    "hosted by",
+    "mv in desc",
+    "vid in desc",
+    "video in desc",
+    "video link in desc",
+    "mv in description",
+    "vid in description",
+    "video in description",
+    "video link in description",
+    "link in description",
+    "link in desc",
+    "link in bio",
+    "ty 4",
+    "ty for",
+    "tysm",
+    "thx for",
+    "thanks for",
+]
 # Removed only when they fill a whole bracket, since "Free" is also an ordinary word. The others
 # are YouTube's: "(Audio)", "(Official)", "(Lyric)" and "(Music Video)".
-bracket_only = ["free", "mv", "m/v", "audio", "video", "official", "lyric", "music video"]
+bracket_only = [
+    "free",
+    "mv",
+    "m/v",
+    "audio",
+    "video",
+    "official",
+    "lyric",
+    "music video",
+    "leak",
+    "leaked",
+    "new",
+]
+# Removed after a credit at the end, as in "Song (prod. Hazy) leak". Alone they may be the title.
+after_credit = ["leak", "leaked", "exclusive", "new"]
+# Endings of file names, which some uploaders leave in the title.
+file_endings = [".mp3", ".mp4", ".m4a", ".wav", ".flac", ".aac", ".ogg", ".flv", ".webm"]
 # A bracket that ends with one of these is promo, as in "[Monstercat Release]".
-bracket_endings = ["release"]
+bracket_endings = ["release", "leak"]
 
 [producer]
 # A producer credit is one of these followed by names, as in "(prod. Hazy)".
-keywords = ["produced by", "prod. by", "prod by", "prod.", "prod"]
+keywords = [
+    "produced by",
+    "prod. by",
+    "prod by",
+    "prod.",
+    "prod",
+    "reproduced by",
+    "reprod. by",
+    "reprod by",
+    "reprod.",
+    "reprod",
+]
 # A producer bracket with one of these is a remix, kept as the version: "(Prod. H2T pluggnb rmx)".
 remixes = ["rmx", "remix", "flip", "edit", "bootleg", "vip"]
+# These start a producer credit only right after a bracket opens, as in "(beat by Hazy)".
+bracket_keywords = ["production by", "beat by", "beats by"]
+# A name that ends in one of these is a producer's, as in "(hazybeatz)".
+name_endings = ["beatz", "beats", "onthebeat", "onthetrack", "madethis", "madeit"]
+# One word in a bracket that's no producer, so its removal isn't offered.
+not_names = [
+    "bonus",
+    "skit",
+    "freestyle",
+    "for",
+    "original",
+    "explicit",
+    "full",
+    "loop",
+    "looped",
+    "sample",
+    "remake",
+    "cover",
+    "final",
+    "prelude",
+    "reprise",
+    "finale",
+    "opening",
+    "ending",
+    "ost",
+    "theme",
+    "single",
+    "deluxe",
+    "og",
+    "mashup",
+    "nightcore",
+    "sped",
+    "fast",
+    "slow",
+    "chop",
+    "chopped",
+    "$lowed",
+    "alt",
+    "draft",
+    "unrealesed",
+]
 
 [features]
 # A feature is one of these followed by names, in brackets or not.
 keywords = ["featuring", "feat.", "feat", "ft.", "ft"]
 # These count only inside brackets, as in "(with Lou V)", so "Dancing with Myself" stays a title.
-bracket_keywords = ["with", "w/"]
+bracket_keywords = ["with", "w/", "w"]
+# These count outside brackets, before a name: "Song w Lou V" and "Song w/ Lou V".
+short_keywords = ["w/", "w"]
+# What follows a "w" that isn't a feature, as in "chillin w the gang". So do `not_names`.
+not_names_after_short = [
+    "the",
+    "my",
+    "a",
+    "an",
+    "u",
+    "ya",
+    "your",
+    "ur",
+    "yo",
+    "his",
+    "her",
+    "our",
+    "their",
+    "this",
+    "that",
+    "these",
+    "those",
+    "no",
+    "all",
+    "some",
+    "more",
+    "out",
+    "or",
+    "and",
+    "n",
+    "bass",
+    "drums",
+    "beat",
+    "words",
+    "friends",
+    "somebody",
+    "nobody",
+    "someone",
+    "tonight",
+    "today",
+    "transitions",
+    "gun",
+]
 # Words after "(with" that make it part of the title, as in "(With You)".
 not_names = [
     "me",
@@ -133,15 +271,87 @@ words = [
     "pt.",
     "pt",
     "part",
+    "cover",
     "remaster",
     "remastered",
 ]
 # A version only in brackets: "Song (Intro)" has one, but "Kaia - Intro" is a title.
-bracket_only = ["interlude", "intro", "outro"]
+bracket_only = ["interlude", "intro", "outro", "ver.", "ver", "mashup", "speed up"]
 # A " - " ending that starts with one of these is a version too, as in " - Live at Wembley".
 leads = ["live at", "live from", "live in"]
 # These don't protect a bracket that also has promo in it, as in "[Free Download - Full Version]".
 weak = ["version"]
+# These end a list of names outside brackets, as in "ft. Lou V slowed", and stay in the title.
+after_names = [
+    "slowed",
+    "sped up",
+    "speed up",
+    "instrumental",
+    "reverb",
+    "nightcore",
+    "acoustic",
+    "bass boosted",
+    "extended",
+]
+# These end the song's part of a title, not the artist's, as in "Song hardstyle - Kaia".
+song_genres = ["hardstyle", "lofi", "lo-fi", "drill"]
+# A " - " ending made of these and keep words describes the track, as in "Song - ambient" or
+# "Song - Acoustic Session".
+genres = [
+    "ost",
+    "original",
+    "score",
+    "session",
+    "sessions",
+    "main title",
+    "bonus track",
+    "beat switch",
+    "ambient",
+    "hardstyle",
+    "hardtekk",
+    "techno",
+    "hard",
+    "house",
+    "deep",
+    "dubstep",
+    "phonk",
+    "lofi",
+    "lo-fi",
+    "chill",
+    "r&b",
+    "rnb",
+    "jazz",
+    "jersey",
+    "drill",
+    "jerk",
+    "plugg",
+    "hyperpop",
+    "nightcore",
+    "trance",
+    "dnb",
+    "drum and bass",
+    "drum & bass",
+    "afrobeats",
+    "amapiano",
+    "reggaeton",
+    "trap",
+    "speed up",
+    "bass boosted",
+    "super",
+    "ver",
+    "ver.",
+    "cover",
+    "mashup",
+    "teaser",
+    "digicore",
+    "sigilkore",
+    "hoodtrap",
+    "pluggnb",
+    "cloud rap",
+    "indie",
+    "metal",
+    "rage",
+]
 # A name right before one of these made the version, as tikkoii did in "(tikkoii edit)".
 made_by = ["remix", "rmx", "edit", "vip", "bootleg", "flip", "rework", "refix", "mix", "dub"]
 
@@ -193,6 +403,20 @@ channels_exact = ["Selected.", "Proximity", "COLORS", "Cercle"]
 # An uploader named like a website, ending in one of these, is a channel: "Thissongissick.com".
 domains = [".com", ".net", ".org", ".co", ".fm", ".io", ".tv"]
 
+# What a fan account or an archive adds to the artist's name, as in "kaia archive" or "kaia leaks".
+fan_endings = [
+    "archive",
+    "archives",
+    "archived",
+    "leaks",
+    "leaked",
+    "unreleased",
+    "vault",
+    "fan page",
+    "fanpage",
+    "updates",
+]
+
 [youtube]
 # Words in a removed video label that mark another artist's song, as in "Kaia - Song (Lyrics)"
 # from a lyrics channel. On YouTube, such a title credits its "Artist - " part.
@@ -227,7 +451,171 @@ whole_names = [
     "simon & garfunkel",
     "above & beyond",
     "camo & krooked",
+    "guns n roses",
+    "salt n pepa",
+    "drum n bass",
+    "rock n roll",
 ]
+# With a number after one of these, the text before a dash is a part of a work, as in "Op. 9".
+numbered_parts = [
+    "part",
+    "pt",
+    "pt.",
+    "vol",
+    "vol.",
+    "volume",
+    "chapter",
+    "track",
+    "no",
+    "no.",
+    "op",
+    "op.",
+    "opus",
+    "act",
+    "side",
+    "disc",
+    "day",
+    "ep",
+    "ep.",
+    "episode",
+    "season",
+    "movement",
+    "lesson",
+    "level",
+    "interlude",
+    "scene",
+]
+# Alone before a dash, these are a part of the song, as in "Intro - Song". After it, as in
+# "Kaia - Intro", they're the title.
+song_parts = ["intro", "outro", "interlude", "prologue", "epilogue", "skit"]
+# With one of these, the text before a dash names a compilation or a show, not an artist.
+not_artists = [
+    "mix",
+    "mixset",
+    "mixtape",
+    "megamix",
+    "playlist",
+    "nonstop",
+    "full album",
+    "soundtrack",
+    "ost",
+    "compilation",
+    "episode",
+    "volume",
+    "vol",
+    "vol.",
+    "2023",
+    "2024",
+    "2025",
+    "2026",
+]
+# Artists and producers known by name. They decide what a credit means when nothing else does: the
+# side of a dash the artist is on, "Kaia and Lou V" as two names, and "(hazy)" as a producer.
+# Each is written as the artist writes it, and a credited name on these lists gets that spelling.
+known = [
+    "$NOT", "$uicideboy$", "1nonly", "1oneam", "2 Chainz", "2hollis", "2slimey", "50 Cent",
+    "6 Dogs", "6ix9ine", "8percent", "9lives", "9tails", "A$AP Rocky", "a6el", "Aceii",
+    "Acid Souljah", "Adamn Killa", "Akimbo4s", "Anuel AA", "aquakey", "Avicii", "AyooLii",
+    "BabySantana", "Backend", "BARTESIANWATER", "BBY GOYARD", "bbysmoke", "beat fella", "Beyoncé",
+    "Big Baby Tape", "Black Kray", "blackwinterwells", "Bladee", "BLCKK", "bleood", "blink-182",
+    "Blood Cultures", "Bloody!", "blxty", "BONES", "boolymon", "Brahman", "Brennan Savage",
+    "brodiebased", "bronclair", "BRUHMANEGOD", "Bryson Tiller", "Buckshot", "Burna Boy",
+    "Captain Swag", "CapzLock", "Cash Cobain", "chaos2x", "Che", "Chief Keef", "Chris Brown",
+    "Chris Travis", "CHRIST DILLINGER", "Ciscaux", "CityBoy", "Cochise", "Cold Hart", "convolk",
+    "cranes", "crunchy", "crusifye", "Cxrpse", "Cxupsean", "DaBaby", "Daddy Yankee", "Dark Hardy",
+    "Darkky Cave", "Dave Blunts", "David Shawty", "Davido", "DC THE DON", "DD Osama", "Deadaux",
+    "Deproved", "Destroy Lonely", "Devstacks", "Diegointhedark", "Dimebag Plugg", "DJ Scream",
+    "Dj Smokey", "Dom Corleo", "Don Omar", "Don Toliver", "Dragnutz", "Drake", "Dream Caster",
+    "Drippin So Pretty", "Dro Kenji", "Dugan", "Duwap Kaine", "døves", "Ecco2k", "Edward Skeletrix",
+    "Eem Triplin", "EGOVERT", "El Titø", "elibanss", "ericdoa", "EsDeeKid", "Euro5tar", "evilgiane",
+    "EXODUS1900", "F1LTHY", "FACE", "Fairfieldd", "fakemink", "Fat Nick", "Feng", "Fetty Wap",
+    "Fifth Harmony", "Fimiguerrero", "fish narc", "Freddie Dredd", "Future", "G Herbo", "Gab3",
+    "Ghost Mountain", "Ghostfacekush", "glaive", "glost", "glosuka", "GODHANDUSA", "goodguydar",
+    "GothBoiClique", "guardin", "Gucci Mane", "Gunna", "Hackle", "Halsey", "Harto Falión",
+    "Hella Sketchy", "Henry Mosto", "Hi-C", "Horse Head", "Hotboii", "HUNTRIX", "ILOVEMAKONNEN",
+    "Imagine Dragons", "in53ct", "ISSBROKIE", "J. Cole", "jackzebra", "Jaeychino", "Jasiah",
+    "jaydes", "Jodot Kreep", "Joeyy", "Joule$", "Jtxpo", "Juice WRLD", "Juicy J", "Kankan",
+    "Kanye West", "Kap G", "kashpaint", "Katy Perry", "Ken Carson", "kenocide", "Kodak Black",
+    "ksuuvi", "kurtains", "kuru", "kynlary", "Lady Gaga", "Laker", "LazyGod", "Letoa", "Lil B",
+    "Lil Baby", "Lil Darkie", "Lil Durk", "LIL FITTED CAP", "Lil Keed", "Lil Peep", "Lil Pump",
+    "Lil Shine", "Lil Skies", "Lil Tecca", "Lil Tjay", "Lil Tracy", "Lil Uzi Vert", "Lil Wayne",
+    "Lil Yachty", "lilbubblegum", "Little Mix", "Llondon actress", "LUCKI", "Lucy Bedroque", "m4ri",
+    "Mackned", "Mariah the Scientist", "Marlon DuBois", "Marshmello", "matt proxy", "maxon",
+    "Metro Boomin", "Mimics gate", "Moh Baretta", "muney jordan", "My Chemical Romance",
+    "Myke Towers", "myspacemark", "NAV", "NBA YoungBoy", "Nettspend", "Nicki Minaj", "Nokia Angel",
+    "Numl6ck", "Octi", "Odetari", "oghntr", "Okaymar", "Oklou", "OsamaSon", "osquinn", "ovine hall",
+    "p6nk", "Paramore", "PARTYNEXTDOOR", "percosits", "phreshboyswag", "Pi'erre Bourne",
+    "Pierce The Veil", "plaqueboymax", "Playboi Carti", "Polo G", "polo perks", "Pop Smoke",
+    "poptropicaslutz!", "Post Malone", "prettifun", "Project Pat", "pwon", "Quavo", "Rawska",
+    "REDD40", "reklus1ve", "Rich Amiri", "Ricky Chix", "Rico Ace", "Rihanna", "Rocket Rese",
+    "Roddy Ricch", "Roderick Porter", "rodneyy", "Rosaliedu38", "RXKNephew", "SahBabii",
+    "Savage Ga$p", "sdotbintrappin", "Seepy", "Seezyn", "Sematary", "Shadow Wizard Money Gang",
+    "Shady Moon", "Shakewell", "Shed Theory", "Sickboyrari", "Skrillex", "slayr", "slaywitme",
+    "Slimesito", "smokedope2016", "Smokepurpp", "sniper2004", "Snot", "SoFaygo", "SOMUCHMONEY",
+    "SPACEGHOSTPURRP", "Speaker Knockerz", "ss3bby", "SSGKobe", "st47ic", "Summrs", "Surf Gang",
+    "Swae Lee", "Swords2", "tae rackzz", "Taking Back Sunday", "Tay-K", "Teenage Disaster",
+    "Tek lintowe", "tenkay", "Tezzus", "Thaiboy Digital", "The Kid LAROI", "Thirteendegrees °",
+    "Thouxanbanfauni", "Tiffany Day", "Tigers Jaw", "Title Fight", "Tory Lanez", "Travis Scott",
+    "Trippie Redd", "twentythree", "Ty Dolla $ign", "UnoTheActivist", "Vialice", "Wassup Rocker",
+    "Weiland", "Wendigo", "Wicca Phase Springs Eternal", "Wintercastle", "Wiz Khalifa", "woody",
+    "XatoKai", "Xavier Wulf", "xaviersobased", "Xhris2Eazy", "xxffcyuvcui", "XXXTENTACION", "Yeat",
+    "Yhapojj", "YNW Melly", "Yo Gotti", "Young Dolph", "Young Nudy", "Young Thug", "Ysl Euro",
+    "yuke", "Yung Bruh", "Yung Lean", "Yung Pinch", "Yung Sherman", "Yxngxr1", "ZAYGUAPKID",
+    "Zaytoven", "zuro", "Ñengo Flow",
+]
+producers = [
+    "$harpboi", "$upreme", "177p", "444jet", "8percent", "9lives", "anarchy", "ATL Jacob",
+    "bbuggin", "beat fella", "Bighead", "Bleachdiego", "boolymon", "brobak", "chaos2x", "chaosysl",
+    "CJ808", "clay10", "cranes", "cru", "crusifye", "daggerem", "Dani Kiyoko", "Dj ess", "DJ Plugg",
+    "Dj Rennessy", "Dj Smokey", "DJ Spinz", "DmtPlugg99", "dolanbeatz", "Eem Triplin", "evilgiane",
+    "EXODUS1900", "exset", "F1LTHY", "feardorian", "filthygenes", "fish narc", "gaz", "Ghostrage",
+    "heroinsick", "hhhcra", "kashpaint", "kenocide", "ksuuvi", "kuru", "Lederrick", "mag",
+    "marrgielaa", "Metro Boomin", "myspacemark", "nategoyard", "Nedarb", "Nick Mira", "nyli",
+    "oghntr", "okayjml", "Ooskully", "orihime", "p6nk", "perc40", "phreshboyswag", "Pi'erre Bourne",
+    "plast1csurgeon", "PRBLM", "pwon", "rek", "reklus1ve", "rodneyy", "Smokeasac", "sophitia",
+    "Southside", "ss3bby", "ssh1be", "st47ic", "tdf", "Tm88", "xaviersobased", "YAWNS", "zatru",
+    "Zaytoven", "zoot",
+]
+# Known names that also start ordinary titles, as in "gunna miss you" or "6 dogs barking".
+# They count in a credit, but not at the start of a title without a dash.
+ordinary_at_start = [
+    "2 chainz", "50 cent", "6 dogs", "9lives", "blood cultures", "captain swag", "destroy lonely",
+    "drake", "dream caster", "gunna", "mimics gate", "shadow wizard money gang",
+    "taking back sunday", "teenage disaster", "title fight", "wintercastle",
+]
+# One word after a known artist that makes the title about them, as in "Travis Scott Flow".
+about_the_artist = [
+    "anthem",
+    "challenge",
+    "cypher",
+    "diss",
+    "flow",
+    "freestyle",
+    "skit",
+    "story",
+    "style",
+    "tribute",
+    "vibes",
+]
+# Known names that are ordinary words. They count only in a credit.
+ordinary = [
+    "anarchy", "backend", "bighead", "bloody!", "bones", "brahman", "buckshot", "che", "cityboy",
+    "cranes", "cru", "crunchy", "dugan", "face", "feng", "fish narc", "future", "gaz", "glaive",
+    "glost", "hackle", "halsey", "horse head", "joeyy", "kuru", "laker", "mag", "maxon", "nav",
+    "octi", "rek", "snot", "somuchmoney", "southside", "surf gang", "tdf", "twentythree", "wendigo",
+    "woody", "yawns", "zoot",
+]
+
+# Short or other forms that always mean one artist. They count in a credit only.
+[artists.other_forms]
+"xav" = "xaviersobased"
+"xsb" = "xaviersobased"
+"nett" = "Nettspend"
+"c2x" = "chaos2x"
+"$ofaygo" = "SoFaygo"
+"hi c" = "Hi-C"
+"pierre bourne" = "Pi'erre Bourne"
+"pi’erre bourne" = "Pi'erre Bourne"
 
 [caps]
 # Left in capitals when an all-caps title is changed to title case.

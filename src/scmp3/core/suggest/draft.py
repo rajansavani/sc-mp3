@@ -15,7 +15,7 @@ from scmp3.core.suggest.words import Wordlists
 
 _ANY_BRACKET = re.escape(BRACKETS)
 # A dash with a space on each side, as in "Artist - Title".
-_SPACED_DASH = re.compile(r"(?<=\s)-(?=\s)")
+_SPACED_DASH = re.compile(r"(?<=\s)-+(?=\s)")
 # Innermost groups only, so "(a [b])" finds "[b]".
 _GROUP = re.compile(
     "|".join(
@@ -26,8 +26,8 @@ _GROUP = re.compile(
 
 
 def names_pattern(stop: str) -> str:
-    """Names after a keyword, up to a spaced dash, a bracket, a pipe, `stop` or the end."""
-    ends = rf"\s+-\s|\s*[{_ANY_BRACKET}|]|\s+{stop}|\s*$"
+    """Names after a keyword, up to a dash, a bracket, a pipe, "*", a hashtag, `stop` or the end."""
+    ends = rf"\s*-\s|\s*[{_ANY_BRACKET}|*]|\s+#|\s+{stop}|\s*$"
     return rf"(?P<names>[^\s{_ANY_BRACKET}|][^{_ANY_BRACKET}|]*?)(?={ends})"
 
 
@@ -210,10 +210,15 @@ def has_words(text: str) -> bool:
 
 def spaced_dashes(text: str) -> list[int]:
     """Where the spaced dashes outside brackets are. A face like "(˵ •̀ ᴗ - ˵ )" never splits."""
+    return outside_brackets(text, _SPACED_DASH)
+
+
+def outside_brackets(text: str, regex: re.Pattern[str]) -> list[int]:
+    """Where `regex` matches outside brackets."""
     pairs = scan_brackets(text).pairs
     return [
         match.start()
-        for match in _SPACED_DASH.finditer(text)
+        for match in regex.finditer(text)
         if not any(start < match.start() < end for start, end in pairs)
     ]
 

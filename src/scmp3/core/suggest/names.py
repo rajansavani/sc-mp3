@@ -1,5 +1,6 @@
 """Comparing and deduplicating artist names. Splitting them is in `name_splits.py`."""
 
+import functools
 import unicodedata
 from collections.abc import Callable, Iterable
 
@@ -26,6 +27,7 @@ def channel_key(name: str) -> str:
     return "".join(char for char in name_key(name) if char.isalnum())
 
 
+@functools.lru_cache(maxsize=4096)  # the rules compare the same few names many times a title
 def accent_key(name: str) -> str:
     """A name compared ignoring case, spacing, accents and letter styles such as small capitals,
     so "Bublé" matches "Buble"."""
@@ -71,10 +73,12 @@ def same_spelling(name: str, other: str) -> bool:
     return any(a == b and a not in _STAND_INS for a, b in pairs)
 
 
+@functools.lru_cache(maxsize=4096)
 def bare_name(name: str) -> str:
-    """A name without the spaces and symbols at its edges, like the stars in "★ Kaia ★"."""
+    """A name without the spaces and symbols at its edges, like the stars in "★ Kaia ★", or the
+    "@" of a handle."""
     start, end = inside_decorations(name, 0, len(name))
-    return name[start:end]
+    return name[start:end].removeprefix("@")
 
 
 def inside_decorations(text: str, start: int, end: int) -> tuple[int, int]:

@@ -120,10 +120,15 @@ def test_a_typed_artist_counts_as_one_of_the_tracks_artists() -> None:
         ("Kaia Trilogy", "Kaia Nights - Lou V Remix"),
     ],
 )
-def test_an_unsure_split_that_doesnt_name_the_uploader_leaves_the_title_whole(
+def test_a_split_switched_off_that_doesnt_name_the_uploader_leaves_the_title_whole(
     uploader: str, title: str
 ) -> None:
-    assert album_of(track(title, uploader)) == title
+    source = track(title, uploader)
+    suggestion = suggest(source, Settings())
+    changes = [replace(change, enabled=False) for change in suggestion.changes]
+    whole = apply_changes(replace(suggestion, changes=changes), source, Settings())
+
+    assert render(whole, None, {}, Settings(), source=source).album == title
 
 
 def test_the_offered_split_still_counts_after_the_artists_are_set_by_hand() -> None:

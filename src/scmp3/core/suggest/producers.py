@@ -30,6 +30,10 @@ def marked_producers(
     lines = (description or "").splitlines()
     credits += [line for line in lines if not _TRACKLIST_LINE.search(line)]
     producers = [name for credit in credits for name in _producer_names(credit, words)]
+    # A bracket such as "(hazy n kaia)" has no keyword, so its claim holds the names.
+    producers += [
+        name for claim in title.claims if claim.kind == "remove_producer" for name in claim.names
+    ]
     return [
         name
         for name in names

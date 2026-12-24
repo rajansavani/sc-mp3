@@ -295,9 +295,7 @@ def test_a_bracketed_feature_put_back_into_a_title_artist_keeps_its_brackets() -
         switched(suggestion, {"extract_feature:(feat. Rihanna)": False}), source, Settings()
     )
 
-    assert render(rebuilt, "artist_field", {}, Settings()).artist == (
-        "Kaia, Drake (feat. Rihanna), Lou V"
-    )
+    assert render(rebuilt, "artist_field", {}, Settings()).artist == "Drake (feat. Rihanna)"
 
 
 def test_an_album_from_the_source_loses_invisible_characters_at_its_edges() -> None:

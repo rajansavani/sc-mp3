@@ -5,11 +5,8 @@ from dataclasses import dataclass, field, replace
 
 from scmp3.core.models import Change, Settings, SourceInfo, TagSuggestion
 from scmp3.core.suggest import (
-    artist_end,
     artist_lists,
-    artists,
     emoji,
-    features,
     file_names,
     producers,
     rules,
@@ -17,44 +14,15 @@ from scmp3.core.suggest import (
     youtube,
 )
 from scmp3.core.suggest.assembly import assemble
+from scmp3.core.suggest.credit_names import listed_names
 from scmp3.core.suggest.draft import VERSION, Claim, Context, Draft
+from scmp3.core.suggest.known_names import spelled
 from scmp3.core.suggest.labels import change_label, feature_label, new_change_id, shown_text
-from scmp3.core.suggest.name_splits import split_artist_list
-from scmp3.core.suggest.names import any_same_artist, strip_invisible
+from scmp3.core.suggest.name_splits import comma_parts, credit_parts
+from scmp3.core.suggest.names import any_same_artist, dedupe_artists, same_artist, strip_invisible
+from scmp3.core.suggest.steps import ARTIST_FIELD_STEPS, TITLE_STEPS, UPLOADER_STEPS, Step
 from scmp3.core.suggest.words import Wordlists, load_wordlists
 
-Step = Callable[[Draft, Context], None]
-
-# The title rules in the order they claim text. An earlier claim wins where two rules overlap.
-TITLE_STEPS: tuple[Step, ...] = (
-    rules.claim_bracket_versions,  # first, since keep-list words are never removed
-    rules.claim_bracket_promo,  # before features, so "(With Lyrics)" isn't a feature
-    features.claim_bracket_features,
-    rules.claim_bracket_producers,
-    # After producers, so "(feat. Lou V (prod. Hazy))" leaves the producer credit its own change.
-    features.claim_nested_features,
-    rules.claim_leading_promo,
-    artists.claim_pipe_artist,
-    rules.claim_pipe_segment,
-    rules.claim_trailing_promo,
-    emoji.claim_emoji,
-    rules.claim_inline_producers,
-    artist_end.claim_artist_at_end,  # before the dash split, so "Numb - Linkin Park" isn't one
-    artists.claim_title_artist,
-    features.claim_inline_features,
-    rules.claim_custom_words,
-    # Again, for promo that only ends the title once a feature is claimed: "Song FREE DL ft. X".
-    rules.claim_trailing_promo,
-    emoji.claim_remaining_emoji,  # last, once everything around each emoji is claimed
-)
-# The rules for a publisher artist name such as "Kaia feat. Lou V".
-ARTIST_FIELD_STEPS: tuple[Step, ...] = (
-    features.claim_bracket_features,
-    features.claim_nested_features,
-    features.claim_inline_features,
-)
-# The rules for the uploader's name, which becomes the artist when nothing else names one.
-UPLOADER_STEPS: tuple[Step, ...] = (emoji.claim_emoji, emoji.settle_emoji)
 # Settings that decide whether a kind of change starts on.
 SETTING_FOR_KIND = {
     "remove_promo": "remove_promo_text",
@@ -133,14 +101,17 @@ def _detect(source: SourceInfo, settings: Settings, words: Wordlists) -> _Drafts
     """Run the rules on every text, with each claim at its default."""
     context = Context(source, settings, words)
     uploader = _run(youtube.uploader_name(source), UPLOADER_STEPS, context)
+    context = replace(context, uploader=_name(uploader, cut_all=True))
     credits = [_run(name, ARTIST_FIELD_STEPS, context) for name in source.artists]
-    credits = [credit for credit in credits if credit.text]
+    # SoundCloud fills in the account's own name, so "kaia archive" listed by itself adds nothing.
+    own_name = any(claim.kind == "remove_promo" for claim in uploader.claims)
+    credits = [
+        credit
+        for credit in credits
+        if credit.text and not (own_name and same_artist(credit.text, uploader.text))
+    ]
     publisher = [_listed_names(_name(credit, cut_all=True), context) for credit in credits]
-    context = replace(
-        context,
-        publisher=tuple(name for names in publisher for name in names),
-        uploader=_name(uploader, cut_all=True),
-    )
+    context = replace(context, publisher=tuple(name for names in publisher for name in names))
     title = _run(file_names.title_to_read(source), TITLE_STEPS, context)
     _apply_settings(title, settings)
     # Last, so an emoji next to a credit the settings keep stays too.
@@ -154,7 +125,7 @@ def _listed_names(name: str, context: Context) -> list[str]:
     """The names a publisher artist gives. SoundCloud's is free text, so a list in it is split."""
     if context.source.kind != "soundcloud":
         return [name] if name else []
-    return split_artist_list(name, context.words.whole_names)
+    return listed_names(name, context)
 
 
 def _changes(drafts: _Drafts, toggles: Mapping[str, bool]) -> list[Change]:
@@ -208,7 +179,8 @@ def _credited_spelling(drafts: _Drafts) -> Callable[[str], str]:
         for name in claim.names
     ]
     uploader = _name(drafts.uploader, cut_all=True)
-    return lambda name: artist_lists.credited_spelling(name, publisher, uploader)
+    words = drafts.context.words
+    return lambda name: spelled(artist_lists.credited_spelling(name, publisher, uploader), words)
 
 
 def _publisher(drafts: _Drafts) -> artist_lists.PublisherArtists:
@@ -218,6 +190,8 @@ def _publisher(drafts: _Drafts) -> artist_lists.PublisherArtists:
     lists = [_listed_names(name, drafts.context) for name in names]
     from_title = artist_lists.title_artists(drafts.title)
     words = drafts.context.words
+    if from_title and not _name_a_title_artist(lists, from_title, drafts.context):
+        lists = []
     named_producers = [
         name for names in lists for name in names if producers.is_producer_credit(name, words)
     ]
@@ -225,6 +199,22 @@ def _publisher(drafts: _Drafts) -> artist_lists.PublisherArtists:
     return artist_lists.publisher_artists(
         lists, from_title, uploaders, named_producers, words=words
     )
+
+
+def _name_a_title_artist(
+    lists: list[list[str]], from_title: list[artist_lists.TitleArtist], context: Context
+) -> bool:
+    """Whether the publisher's artists have one of those the title credits.
+
+    SoundCloud fills in the account's own name by itself, so a list with none of them, as in
+    "Lou V - Song" from a channel or a remixer, only says who posted it.
+    """
+    if context.source.kind != "soundcloud":
+        return True
+    listed = [part for names in lists for name in names for part in [name, *comma_parts(name)]]
+    credited = [artist.base for artist in from_title]
+    credited += [part for name in credited for part in credit_parts(name, context.words, listed)]
+    return any_same_artist(credited, listed)
 
 
 def _artists(drafts: _Drafts, held: list[str]) -> tuple[list[str], list[str]]:
@@ -235,6 +225,8 @@ def _artists(drafts: _Drafts, held: list[str]) -> tuple[list[str], list[str]]:
     uploader = _name(drafts.uploader, cut_all=not drafts.uploader_is_artist)
     from_title = artist_lists.title_artists(drafts.title)
     publisher = _publisher(drafts)
+    # Publisher artists the title overrules take their features with them.
+    credits = drafts.credits if publisher.main else []
     # A listed name whose feat. text a toggle put back in the title isn't credited twice.
     put_back = [
         name
@@ -247,13 +239,16 @@ def _artists(drafts: _Drafts, held: list[str]) -> tuple[list[str], list[str]]:
     ]
     featured = artist_lists.merge_featured(
         listed + _names(drafts.title, "extract_feature"),
-        [name for credit in drafts.credits for name in _names(credit, "extract_feature")],
+        [name for credit in credits for name in _names(credit, "extract_feature")],
         uploader,
     )
     main = artist_lists.choose_main(
         publisher.main, from_title, uploader, publisher.listed, words=drafts.context.words
     )
-    return artist_lists.settle(main, featured)
+    words = drafts.context.words
+    main = [spelled(name, words) for name in main]
+    featured = [spelled(name, words) for name in featured]
+    return artist_lists.settle(dedupe_artists(main), featured)
 
 
 def _run(text: str, steps: tuple[Step, ...], context: Context) -> Draft:
@@ -344,4 +339,5 @@ def _names(draft: Draft, kind: str) -> list[str]:
 def _name(draft: Draft, *, cut_all: bool) -> str:
     """An artist name, without its feat. part or emoji when those changes are on."""
     title, _version = assemble(draft, cut=lambda claim: cut_all or claim.enabled)
-    return rules.tidy(title)
+    # A handle cut from "danny (@dannymusic), mara" leaves no space before the comma.
+    return rules.tidy(title).replace(" ,", ",")

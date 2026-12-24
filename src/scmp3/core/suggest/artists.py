@@ -3,17 +3,20 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from scmp3.core.suggest import decorations, file_names, rules, youtube
+from scmp3.core.suggest import decorations, file_names, rules, title_order, uploaders, youtube
+from scmp3.core.suggest.credit_names import title_artist_names
 from scmp3.core.suggest.draft import (
     VERSION,
     Claim,
     Context,
     Draft,
     has_words,
+    outside_brackets,
     spaced_dashes,
     trim_separators,
 )
-from scmp3.core.suggest.name_splits import JOINERS, credit_parts, split_credit
+from scmp3.core.suggest.known_names import is_known
+from scmp3.core.suggest.name_splits import JOINERS, credit_parts
 from scmp3.core.suggest.names import any_same_artist, channel_key, same_artist, strip_invisible
 from scmp3.core.suggest.words import Wordlists, pattern, phrase_pattern
 
@@ -47,13 +50,16 @@ class ArtistPart:
 def claim_title_artist(draft: Draft, context: Context) -> None:
     """Step 4: read "Artist - Title", after setting aside a " - VIP Mix" style version."""
     masked = draft.masked()
-    segments = dash_segments(masked)
+    segments = dash_segments(masked, title_order.title_dashes(masked, context))
     if len(segments) < 2:
         return
     part = read_artist_part(draft, context, segments[0].start, segments[1].dash)
     if part is None:
         return
     last = segments[-1]
+    # "Song - feat. Lou V" has nothing but the feature after its dash.
+    if len(segments) == 2 and _is_only_a_feature(masked[last.start : last.end], context):
+        return
     ending = _read_ending(len(segments), part, masked[last.start : last.end], context)
     if ending == "version":
         draft.claim(VERSION, last.dash, last.end)
@@ -62,21 +68,30 @@ def claim_title_artist(draft: Draft, context: Context) -> None:
     _claim_artist_part(draft, context, part, unclear=ending == "unclear")
 
 
+def _is_only_a_feature(text: str, context: Context) -> bool:
+    """Whether a part of the title starts with a feature keyword, so it's all credit."""
+    return bool(pattern(rf"^{context.words.feature}\s").search(text))
+
+
 def claim_pipe_artist(draft: Draft, context: Context) -> None:
     """Step 4 with a pipe: in "Kaia | Midnight Drive" from Kaia, the pipe works like the dash."""
     masked = draft.masked()
     pipe = rules.PIPES.search(masked)
     if pipe is None or not has_words(masked[pipe.end() :]):
         return
+    # The pipe in "Kaia - Song (Album | Mixer)" divides what's in the bracket.
+    if pipe.start() not in outside_brackets(masked, rules.PIPES):
+        return
     part = read_artist_part(draft, context, 0, pipe.start())
     if part is None:
         return
     # A channel's "Okoye | Boiler Room London" names the artist first and the event after.
     from_channel = (
-        uploader_is_label(context)
+        uploaders.is_label(context)
         and not any(dash < pipe.start() for dash in spaced_dashes(masked))
         and not _names_promo_or_label(masked[pipe.end() :], context)
     )
+    from_channel = from_channel and not title_order.only_describes(masked[pipe.end() :], context)
     if part.redundant or part.from_publisher or from_channel:
         _claim_artist_part(draft, context, part, unclear=False)
 
@@ -139,13 +154,20 @@ def _read_ending(parts: int, part: ArtistPart, ending: str, context: Context) ->
     words = context.words
     if parts > 2:
         return "version" if rules.is_dash_version(ending, words) else "title"
-    if part.redundant or part.from_publisher or not rules.is_dash_version(ending, words):
+    if part.redundant or part.from_publisher:
         return "title"
+    if any(is_known(name, context) for name in title_artist_names(part.text, context)):
+        return "title"
+    if not rules.is_dash_version(ending, words):
+        # "Song - ambient" is a title and what it sounds like.
+        describes = title_order.only_describes(ending, context)
+        version = parts == 2 and title_order.is_a_version(ending, context)
+        return "unclear" if describes or version else "title"
     # The publisher names the artist, so "Midnight Drive - Lou V Remix" is title and version.
     if context.publisher:
         return "version"
     # From a label, "Kaia - Live" may be artist and title, the same shape as "Song - VIP".
-    one_word_from_label = uploader_is_label(context) and len(ending.split()) == 1
+    one_word_from_label = uploaders.is_label(context) and len(ending.split()) == 1
     if rules.is_bare_version(ending, words) and not one_word_from_label:
         return "version"
     return "unclear"
@@ -158,24 +180,33 @@ def _claim_artist_part(draft: Draft, context: Context, part: ArtistPart, *, uncl
     if part.redundant:
         draft.claim("strip_redundant_artist", part.start, part.end, part_end=part.part_end)
         return
-    # An uploader who made the version, as in "obvious - oklou (tikkoii edit)", is an artist,
-    # though the publisher names someone else. A known channel or label still counts as one.
-    differs = _differs_from_publisher(context) and not _version_by_uploader(draft, context)
-    from_label = differs or uploader_is_channel(context)
-    signal = (
-        part.from_publisher
-        or part.is_list
-        or from_label
-        or youtube.names_another_artist(draft, context)
-        or _names_a_tagless_files_artist(context)
-    )
     draft.claim(
         "artist_from_title",
         part.start,
         part.end,
-        enabled=signal and not unclear,
-        names=tuple(split_credit(part.text)),
+        enabled=not unclear and _is_an_artist(draft, context, part),
+        names=tuple(title_artist_names(part.text, context)),
         part_end=part.part_end,
+    )
+
+
+def _is_an_artist(draft: Draft, context: Context, part: ArtistPart) -> bool:
+    """Whether an artist part is surely one, so the split starts on."""
+    if part.from_publisher:
+        return True
+    if context.source.kind == "soundcloud":
+        # Most titles with a dash are "Artist - Title" here, whoever posted them.
+        whole = draft.masked()[part.start : part.part_end]
+        return title_order.reads_as_artists(whole, context)
+    # An uploader who made the version, as in "obvious - oklou (tikkoii edit)", is an artist,
+    # though the publisher names someone else. A known channel or label still counts as one.
+    differs = uploaders.differs_from_publisher(context) and not _version_by_uploader(draft, context)
+    return (
+        part.is_list
+        or differs
+        or uploaders.is_channel(context)
+        or youtube.names_another_artist(draft, context)
+        or _names_a_tagless_files_artist(context)
     )
 
 
@@ -193,9 +224,8 @@ def _version_by_uploader(draft: Draft, context: Context) -> bool:
     return any(claim.kind == VERSION and named.search(draft.span(claim)) for claim in draft.claims)
 
 
-def dash_segments(masked: str) -> list[Segment]:
-    """The non-empty parts of the text between spaced dashes, trimmed of separators."""
-    cuts = spaced_dashes(masked)
+def dash_segments(masked: str, cuts: list[int]) -> list[Segment]:
+    """The non-empty parts of the text between the dashes at `cuts`, trimmed of separators."""
     bounds = [-1, *cuts, len(masked)]
     segments: list[Segment] = []
     for index in range(len(bounds) - 1):
@@ -203,29 +233,6 @@ def dash_segments(masked: str) -> list[Segment]:
         if start < end:
             segments.append(Segment(start, end, bounds[index] if index else start))
     return segments
-
-
-def uploader_is_label(context: Context) -> bool:
-    """Whether the uploader looks like a label or channel rather than the artist."""
-    return _differs_from_publisher(context) or uploader_is_channel(context)
-
-
-def _differs_from_publisher(context: Context) -> bool:
-    """Whether the publisher names artists and the uploader isn't one of them."""
-    return bool(context.publisher) and not any_same_artist([context.uploader], context.publisher)
-
-
-def uploader_is_channel(context: Context) -> bool:
-    """Whether the uploader's name is a known channel's, a website's, or has a label word."""
-    uploader = context.uploader
-    if channel_key(uploader) in context.words.channels:
-        return True
-    if uploader.strip() in context.words.channels_exact:
-        return True
-    # A website's name, like "Thissongissick.com", is a channel's.
-    if pattern(rf"\w{context.words.domains}\s*$").search(uploader):
-        return True
-    return bool(pattern(context.words.label_words).search(uploader))
 
 
 def _is_collaboration(text: str, words: Wordlists) -> bool:

@@ -9,10 +9,11 @@ from collections.abc import Iterable, Sequence
 from dataclasses import replace
 
 from scmp3.core.models import Settings, SourceInfo
-from scmp3.core.suggest import artist_end, artists, features, rules
+from scmp3.core.suggest import rules
 from scmp3.core.suggest.draft import VERSION, Claim, Context, Draft, has_words, trim_separators
 from scmp3.core.suggest.name_splits import comma_parts, credit_parts, split_names
 from scmp3.core.suggest.names import any_same_artist, bare_name, name_key
+from scmp3.core.suggest.steps import BRACKET_STEPS, OPEN_STEPS
 from scmp3.core.suggest.title_text import title_and_version
 from scmp3.core.suggest.words import Wordlists, pattern, phrase_pattern
 
@@ -69,20 +70,8 @@ def _claim_artist_brackets(draft: Draft, context: Context) -> None:
             draft.claim_credit("extract_feature", group)
 
 
-# The engine's title rules that find versions, features and artists, in the engine's order.
-_STEPS = (
-    rules.claim_bracket_versions,
-    rules.claim_bracket_promo,
-    features.claim_bracket_features,
-    rules.claim_bracket_producers,
-    features.claim_nested_features,
-    _claim_artist_brackets,
-    artists.claim_pipe_artist,
-    rules.claim_inline_producers,
-    artist_end.claim_artist_at_end,
-    artists.claim_title_artist,
-    features.claim_inline_features,
-)
+# The engine's title rules, with the brackets that list artists read before the dashes.
+_STEPS = (*BRACKET_STEPS, _claim_artist_brackets, *OPEN_STEPS)
 
 
 def _is_credit(draft: Draft, claim: Claim, context: Context) -> bool:

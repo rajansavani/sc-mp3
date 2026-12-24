@@ -50,7 +50,7 @@ album = set_fakes.album
 
 # The third track: its yt-dlp id, and its name in the artist's folder.
 THIRD_ID = "1378981744"
-THIRD_NAME = "Levi Ryan - silkroad w-LONEWOLFPRIE.mp3"
+THIRD_NAME = "Levi Ryan, LONEWOLFPRIE - silkroad.mp3"
 
 
 def offline() -> ScmpError:
@@ -164,7 +164,7 @@ def test_staging_goes_after_a_save_or_a_skipped_name_and_stays_otherwise(
     album: FakeSet, settings: Settings, history: History, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = replace(settings, when_file_exists="skip")
-    taken = settings.library_dir / "Levi Ryan" / "Levi Ryan - matrix w-david shawty.mp3"
+    taken = settings.library_dir / "Levi Ryan" / "Levi Ryan, David Shawty - matrix.mp3"
     taken.parent.mkdir(parents=True)
     taken.write_bytes(b"already here")
     monkeypatch.setattr(saving, "atomic_place", failing_once(THIRD_NAME))
@@ -213,7 +213,7 @@ def test_one_track_without_a_place_saves_as_a_single(
     assert (result.outcome, result.track_no) == ("saved", None)
     assert result.saved is not None
     tags = ID3(result.saved.path)
-    assert str(tags["TALB"]) == "crackshot w/gl0wrm"
+    assert str(tags["TALB"]) == "crackshot"
     assert "TRCK" not in tags
 
 

@@ -12,7 +12,7 @@ from scmp3.core.suggest.brackets import (
     scan_brackets,
 )
 from scmp3.core.suggest.draft import CUT, VERSION, Context, Draft, has_words, names_pattern
-from scmp3.core.suggest.names import strip_invisible
+from scmp3.core.suggest.names import name_key, strip_invisible
 from scmp3.core.suggest.words import Wordlists, pattern, phrase_pattern
 
 _DASHES = str.maketrans({"\u2013": "-", "\u2014": "-"})
@@ -38,6 +38,8 @@ _LEADING_SEPARATORS = re.compile(rf"^(?:\s*{_SEPARATOR}++(?![{_ANY_BRACKET}]))+\
 _TRAILING_SEPARATORS = re.compile(rf"(?:\s*{_SEPARATOR}+)+\s*$")
 # Trailing numbers don't stop " - Part 2" or " - Remastered 2011" from reading as a version.
 _NUMBER = r"(?:\d+|i{1,3}|iv|vi{0,3}|ix|x)"
+# "[p. hazy]", with two letters or more in the name, unlike "(p. 2)" and "(P. S. I Love You)".
+_SHORT_PROD = r"^\s*p[./]\s*(?=@?[\w$]*[^\W\d_][\w$]*[^\W\d_])[@$\w]"
 _HASHTAG = r"#[^\W\d_]\w*"
 
 
@@ -93,11 +95,18 @@ def is_bare_version(segment: str, words: Wordlists) -> bool:
 
 def claim_bracket_producers(draft: Draft, context: Context) -> None:
     """Step 3 in brackets: "(prod. Hazy)" and "[produced by Hazy]"."""
-    credit = pattern(rf"^\s*{context.words.producer}\s*:?\s*\S")
+    words = context.words
+    keyword = rf"(?:{words.producer}|{words.producer_bracketed})"
+    credit = pattern(rf"^\s*{keyword}\s*:?\s*\S|{_SHORT_PROD}")
+    before = pattern(rf"{words.producer}\s*:?\s*$")
     # A credit with brackets inside, like "(prod. Hazy (UK))", is taken whole.
     for group in [*draft.groups(), *draft.nested_groups()]:
         if credit.search(group.inner):
             draft.claim_credit("remove_producer", group)
+        elif before.search(draft.text[: group.start]):
+            # "Prod(kaia)" has its keyword outside.
+            start = before.search(draft.text[: group.start]).start()
+            draft.claim("remove_producer", start, group.end)
 
 
 def claim_inline_producers(draft: Draft, context: Context) -> None:
@@ -109,6 +118,9 @@ def claim_inline_producers(draft: Draft, context: Context) -> None:
         # "Song prod. Kaia remix" is Kaia's remix, kept as the version as in brackets.
         if remix.search(names):
             draft.claim(VERSION, start, end)
+            continue
+        # "how to prod for kaia" credits nobody.
+        if name_key(names).split()[0] in words.not_producers:
             continue
         draft.claim("remove_producer", start, end)
 
@@ -147,7 +159,8 @@ def claim_trailing_promo(draft: Draft, context: Context) -> None:
     """Step 2 at the end: promo phrases and hashtags, peeled off one at a time."""
     words = context.words
     regex = pattern(
-        rf"(?P<tags>(?<!\S){_HASHTAG}(?:\s+{_HASHTAG})*)\s*$"
+        # "at the #backyard" needs its hashtag.
+        rf"(?P<tags>(?<!\S)(?<!\bthe )(?<!\bmy ){_HASHTAG}(?:\s+{_HASHTAG})*)\s*$"
         rf"|(?P<tail>\**{words.promo_tail}[^{_ANY_BRACKET}|]*?)\s*$"
         rf"|(?P<phrase>\**{words.promo}\**!*)\s*$"
     )

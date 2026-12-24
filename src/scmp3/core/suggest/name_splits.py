@@ -1,6 +1,7 @@
 """Splitting artist credits into names: featured names, a publisher's list, a credit from the
 title, and the parts a credit joins, for matching only."""
 
+import functools
 import re
 from collections.abc import Iterable, Sequence
 
@@ -170,6 +171,7 @@ def split_artist_list(text: str, whole_names: Iterable[str] = ()) -> list[str]:
     return dedupe_artists(release(name, held) for name in names)
 
 
+@functools.lru_cache(maxsize=1024)
 def _whole_name_pattern(name: str) -> str:
     """A pattern for a name never split, with "&" and "and" alike and any space after a comma."""
     words = [
@@ -221,7 +223,8 @@ def _trim(name: str) -> str:
 
     "Drake (feat. Rihanna)" keeps its brackets.
     """
-    name = _trim_edges(name)
+    # "@kaia" in a credit is Kaia's handle.
+    name = _trim_edges(_trim_edges(name).removeprefix("@"))
     while name and name[-1] in CLOSERS and _count(name, CLOSERS) > _count(name, OPENERS):
         name = _trim_edges(name[:-1])
     while name and name[0] in OPENERS and _count(name, OPENERS) > _count(name, CLOSERS):

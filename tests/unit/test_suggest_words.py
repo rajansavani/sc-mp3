@@ -5,6 +5,7 @@ from importlib import resources
 
 import pytest
 
+from scmp3.core.suggest.names import accent_key
 from scmp3.core.suggest.words import NEVER, alternation, load_wordlists, pattern, phrase_pattern
 
 # Lists matched exactly as written, so their case and punctuation matter.
@@ -29,9 +30,20 @@ def test_the_word_lists_are_loaded_once() -> None:
 
 
 def test_word_list_entries_are_lowercase_and_trimmed() -> None:
-    entries = all_entries()
+    # The names of known artists are written as the artists write them.
+    names = set(load_wordlists().spellings.values())
+    entries = [entry for entry in all_entries() if entry not in names]
 
     assert [entry for entry in entries if entry != entry.strip().lower()] == []
+
+
+def test_every_other_form_and_ordinary_name_belongs_to_a_known_artist() -> None:
+    words = load_wordlists()
+
+    assert words.ordinary_names <= words.known_names
+    assert words.ordinary_at_start <= words.known_names
+    listed = words.known_artists | words.known_producers
+    assert {accent_key(name) for name in words.spellings.values()} <= listed
 
 
 @pytest.mark.parametrize(
